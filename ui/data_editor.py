@@ -3,7 +3,8 @@
 # DataEditorMixin: the "Data editor" sub-tab of the Load data page.
 # An editable spreadsheet of the loaded table (tksheet, MIT licence) over core/data_editor.py:
 # paste from Excel, copy out, numeric checks in reference and spectral columns, exclude/include samples and
-# variables (greyed out, never deleted), named sample and variable sets, sort, find, undo/redo.
+# variables (greyed out, never deleted), named sample and variable sets, computed reference columns, sort, find,
+# undo/redo.
 # Every change rebuilds the data the rest of SpectraFind reads and redraws the spectra plot.
 # This module is outside ui/tabs on purpose: it uses the theme tokens directly, not the legacy colour remapping.
 # ═══════════════════════════════════════════════════════════════
@@ -79,6 +80,7 @@ class DataEditorMixin:
         self.editor_row_keys = None                    # row keys of input_data's rows (for sample sets)
         self._editor_plot_job = None
         self._editor_refused = 0
+        self._editor_refused_computed = 0
         self._editor_find_text = ""
         tab = tk.Frame(notebook, bg=T.SURFACE)
         if after is not None:
@@ -125,13 +127,15 @@ class DataEditorMixin:
         gap(r2)
         tk.Label(r2, text="Find", bg=T.SURFACE, fg=T.MUTE, font=T.font(9)).pack(side="left", padx=(0, 4))
         self._ed_find_var = tk.StringVar()
-        find = tk.Entry(r2, textvariable=self._ed_find_var, width=14, bg=T.SURFACE, fg=T.INK, insertbackground=T.INK,
+        find = tk.Entry(r2, textvariable=self._ed_find_var, width=10, bg=T.SURFACE, fg=T.INK, insertbackground=T.INK,
                         relief="flat", highlightthickness=1, highlightbackground=T.LINE, highlightcolor=T.BRAND,
                         font=T.font(10))
         find.pack(side="left", padx=(0, 4), ipady=2)
         find.bind("<Return>", lambda e: self.editor_find())
         self._ed_find_entry = find
         button(r2, "Next", self.editor_find)
+        gap(r2)
+        button(r2, "ƒ Computed…", self.editor_computed_column)
 
         # row 3: named sets
         r3 = tk.Frame(bar, bg=T.SURFACE)
@@ -162,6 +166,7 @@ class DataEditorMixin:
                                           "edit_cell", "delete")
         self.editor_sheet.edit_validation(self._editor_validate)
         self.editor_sheet.bind("<<SheetModified>>", self._editor_sheet_modified)
+        self.editor_sheet.bind("<<SheetSelect>>", self._editor_selected, add="+")
         s = self.editor_sheet
         for label, fn in (("Copy", self.editor_copy), ("Copy with headers", lambda: self.editor_copy(True)),
                           ("Paste", self.editor_paste), (None, None),
@@ -172,7 +177,8 @@ class DataEditorMixin:
                           ("Sort A→Z by this column", lambda: self.editor_sort(True, from_selection=True)),
                           ("Sort Z→A by this column", lambda: self.editor_sort(False, from_selection=True)), (None, None),
                           ("New sample set from selection…", self.editor_new_sample_set),
-                          ("New variable set from selection…", self.editor_new_variable_set)):
+                          ("New variable set from selection…", self.editor_new_variable_set), (None, None),
+                          ("New or edit computed column…", self.editor_computed_column)):
             if label is not None:
                 s.popup_menu_add_command(label, fn)
         for w in (s.MT, s.RI, s.CH, s.TL):
@@ -190,7 +196,7 @@ class DataEditorMixin:
         foot = tk.Frame(tab, bg=T.SURFACE)
         foot.pack(fill="x", padx=10, pady=(0, 4))
         for text, bg, fg in (("ID", T.WARN_TINT, T.WARN_TEXT), ("Reference", T.BRAND_TINT, T.BRAND_TEXT),
-                             ("Excluded", T.RAISED, T.DISABLED)):
+                             ("ƒ Computed", T.OK_TINT, T.OK), ("Excluded", T.RAISED, T.DISABLED)):
             tk.Label(foot, text=f" {text} ", bg=bg, fg=fg, font=T.font(8, "bold"), padx=4).pack(side="left", padx=(0, 4))
         self._ed_status = tk.Label(tab, text="Load data to edit it here.", bg=T.SURFACE, fg=T.MUTE, font=T.font(9),
                                    anchor="w", justify="left")
@@ -219,8 +225,9 @@ class DataEditorMixin:
         if ds is None:
             return
         rows = [[_cell_text(v) for v in r] for r in ds.display_rows()]
+        full = full or s.get_total_columns() != ds.n_cols
         if full:
-            s.headers([str(c) for c in ds.columns], redraw=False)
+            s.headers([f"ƒ {c}" if ds.is_computed(i) else str(c) for i, c in enumerate(ds.columns)], redraw=False)
             s.set_sheet_data(rows, reset_col_positions=True, reset_row_positions=True, redraw=False)
             s.set_column_widths([110 if ds.roles[c] != de.ROLE_SPEC else 82 for c in range(ds.n_cols)])
             names = [ds.columns[c] for c in range(ds.n_cols) if ds.roles[c] != de.ROLE_SPEC]
@@ -232,7 +239,9 @@ class DataEditorMixin:
         s.row_index([str(k + 1) for k in ds.order], redraw=False)
         s.dehighlight_all(redraw=False)
         for c in range(ds.n_cols):
-            if ds.roles[c] == de.ROLE_REF:
+            if ds.is_computed(c):
+                s.highlight_cells(column=c, canvas="header", bg=T.OK_TINT, fg=T.OK, redraw=False)
+            elif ds.roles[c] == de.ROLE_REF:
                 s.highlight_cells(column=c, canvas="header", bg=T.BRAND_TINT, fg=T.BRAND_TEXT, redraw=False)
             elif ds.roles[c] == de.ROLE_ID:
                 s.highlight_cells(column=c, canvas="header", bg=T.WARN_TINT, fg=T.WARN_TEXT, redraw=False)
@@ -360,6 +369,7 @@ class DataEditorMixin:
             return None
         ok, v = ds.check(event["column"], event["value"])
         if not ok:
+            self._editor_refused_computed += ds.is_computed(event["column"])
             self._editor_refused += 1
             if self._editor_refused == 1:
                 self.root.after_idle(self._editor_report_refused)
@@ -368,7 +378,11 @@ class DataEditorMixin:
 
     def _editor_report_refused(self):
         n, self._editor_refused = self._editor_refused, 0
-        if n:
+        nc, self._editor_refused_computed = self._editor_refused_computed, 0
+        if nc and nc == n:
+            self._editor_status("Computed cells come from their column's formula and cannot be typed into: use "
+                                "ƒ Computed… to change the formula.")
+        elif n:
             self._editor_status(f"{n} value(s) refused: reference and spectral cells take numbers only, and sample "
                                 "IDs cannot be empty.")
 
@@ -424,7 +438,7 @@ class DataEditorMixin:
         changed, refused, clipped = out
         msg = [f"Pasted {changed} cell(s)."]
         if refused:
-            msg.append(f"{len(refused)} refused (not a number, or an empty sample ID).")
+            msg.append(f"{len(refused)} refused (not a number, an empty sample ID, or a computed cell).")
         if clipped:
             msg.append(f"{clipped} fell outside the table and were left out: pasting never adds rows or columns.")
         self._editor_status(" ".join(msg))
@@ -609,6 +623,142 @@ class DataEditorMixin:
         win.bind("<Escape>", lambda e: win.destroy())
         win.grab_set()
         self._ed_dialog = win
+        self.root.wait_window(win)
+        return out.get("v")
+
+    # ------------------------------------------------------------------ computed reference columns
+    def _editor_selected(self, event=None):
+        """Clicking a computed column shows its formula in the status line."""
+        ds = self.data_editor
+        if ds is None:
+            return
+        cur = self.editor_sheet.get_currently_selected()
+        if cur and cur.column is not None and 0 <= cur.column < ds.n_cols and ds.is_computed(cur.column):
+            self._editor_status(f"\u201c{ds.columns[cur.column]}\u201d = {ds.computed_formula(cur.column)}   "
+                                "(ƒ Computed… changes or removes it)")
+
+    def editor_computed_column(self):
+        """New computed reference column, or edit/remove the selected one."""
+        ds = self.data_editor
+        if ds is None:
+            self._editor_status("Load data first.")
+            return
+        cols = [c for c in self._sel_cols() if ds.is_computed(c)]
+        col = cols[0] if cols else None
+        res = self._ask_computed_column(col)
+        if res is None:
+            return
+        action, name, formula = res
+        if action == "remove":
+            if self._editor_change(ds.remove_computed_column, col):
+                self._editor_status(f"Removed the computed column \u201c{name}\u201d (Undo brings it back).")
+        elif col is None:
+            c = self._editor_change(ds.add_computed_column, name, formula)
+            if c is not None:
+                self.editor_sheet.see(0, c)
+                self.editor_sheet.select_column(c)
+                self._editor_status(f"Added \u201c{name}\u201d = {formula}. It is a reference column: models now "
+                                    f"predict it too (Reference {ds.ref_cols.index(c) + 1}). Exclude the columns you "
+                                    "do not want to model.")
+        else:
+            before = ds.revision
+            self._editor_change(ds.edit_computed_column, col, name, formula)
+            if ds.revision != before:
+                self._editor_status(f"Changed \u201c{name}\u201d = {formula}.")
+
+    def _ask_computed_column(self, col=None):
+        """Themed dialog: name and formula, with the usable columns and a live preview.
+        Returns ("save" | "remove", name, formula) or None."""
+        ds = self.data_editor
+        editing = col is not None
+        win = tk.Toplevel(self.root, bg=T.SURFACE)
+        win.title("Edit computed column" if editing else "New computed column")
+        win.transient(self.root)
+        win.resizable(False, False)
+        out = {}
+        pad = dict(padx=14)
+
+        tk.Label(win, text="A reference column worked out from other columns. It is added as a reference, "
+                           "so models predict it.", bg=T.SURFACE, fg=T.MUTE, font=T.font(9), wraplength=460,
+                 justify="left").grid(row=0, column=0, columnspan=2, sticky="w", pady=(12, 8), **pad)
+
+        def entry(row, label, value, width):
+            tk.Label(win, text=label, bg=T.SURFACE, fg=T.INK, font=T.font(10)).grid(row=row, column=0, sticky="w",
+                                                                                   padx=(14, 8), pady=3)
+            v = tk.StringVar(value=value)
+            e = tk.Entry(win, textvariable=v, width=width, bg=T.SURFACE, fg=T.INK, insertbackground=T.INK,
+                         relief="flat", highlightthickness=1, highlightbackground=T.LINE, highlightcolor=T.BRAND,
+                         font=T.font(10))
+            e.grid(row=row, column=1, sticky="ew", padx=(0, 14), pady=3, ipady=2)
+            return v, e
+
+        name_var, _ = entry(1, "Name", ds.columns[col] if editing else "", 40)
+        formula_var, formula_entry = entry(2, "Formula", ds.computed_formula(col) if editing else "", 40)
+
+        tk.Label(win, text="Columns you can use (double-click to insert)", bg=T.SURFACE, fg=T.MUTE,
+                 font=T.font(9)).grid(row=3, column=0, columnspan=2, sticky="w", pady=(8, 2), **pad)
+        inputs = ds.formula_inputs(col)
+        lb = tk.Listbox(win, height=min(6, max(3, len(inputs))), bg=T.SURFACE, fg=T.INK, selectbackground=T.BRAND_TINT,
+                        selectforeground=T.INK, highlightthickness=1, highlightbackground=T.LINE,
+                        highlightcolor=T.BRAND, relief="flat", font=T.font(10), activestyle="none")
+        for c in inputs:
+            kind = "computed" if ds.is_computed(c) else "reference" if ds.roles[c] == de.ROLE_REF else "metadata"
+            lb.insert("end", f"[{ds.columns[c]}]   {kind}, column {c + 1}")
+        lb.grid(row=4, column=0, columnspan=2, sticky="ew", **pad)
+
+        def insert(_e=None):
+            sel = lb.curselection()
+            if sel:
+                formula_entry.insert("insert", f"[{ds.columns[inputs[sel[0]]]}]")
+                formula_entry.focus_set()
+        lb.bind("<Double-Button-1>", insert)
+
+        tk.Label(win, text=de.FORMULA_HELP, bg=T.SURFACE, fg=T.MUTE, font=T.font(9), wraplength=460,
+                 justify="left").grid(row=5, column=0, columnspan=2, sticky="w", pady=(8, 4), **pad)
+        preview = tk.Label(win, text="", bg=T.SURFACE, fg=T.MUTE, font=T.font(9), wraplength=460, justify="left")
+        preview.grid(row=6, column=0, columnspan=2, sticky="w", **pad)
+
+        def check(*_):
+            text = formula_var.get().strip()
+            if not text:
+                preview.configure(text="Preview: write a formula.", fg=T.MUTE)
+                return False
+            try:
+                vals, empty = ds.preview_formula(text, col)
+            except de.EditError as e:
+                preview.configure(text=str(e), fg=T.BAD)
+                return False
+            first = ", ".join(_cell_text(v) for v in vals[:5])
+            note = f"   ·   {empty} empty (a missing input, or e.g. log of 0)" if empty else ""
+            preview.configure(text=f"Preview (first rows as shown): {first}{note}", fg=T.WARN_TEXT if empty else T.OK)
+            return True
+        formula_var.trace_add("write", check)
+        check()
+
+        def ok():
+            if not name_var.get().strip():
+                preview.configure(text="Give the column a name.", fg=T.BAD)
+                return
+            if check():
+                out["v"] = ("save", name_var.get().strip(), formula_var.get().strip())
+                win.destroy()
+
+        def remove():
+            out["v"] = ("remove", ds.columns[col], ds.computed_formula(col))
+            win.destroy()
+
+        btns = tk.Frame(win, bg=T.SURFACE)
+        btns.grid(row=7, column=0, columnspan=2, sticky="ew", padx=14, pady=(10, 12))
+        if editing:
+            T.FlatButton(btns, text="Remove column", kind="danger", command=remove).pack(side="left")
+        T.FlatButton(btns, text="Save" if editing else "Add column", kind="primary", command=ok).pack(side="right")
+        T.FlatButton(btns, text="Cancel", kind="secondary", command=win.destroy).pack(side="right", padx=(0, 6))
+        win.bind("<Return>", lambda e: ok())
+        win.bind("<Escape>", lambda e: win.destroy())
+        win.grab_set()
+        formula_entry.focus_set() if editing else win.after_idle(lambda: win.focus_force())
+        self._ed_dialog = win
+        self._ed_dialog_vars = dict(name=name_var, formula=formula_var, preview=preview, ok=ok, remove=remove)
         self.root.wait_window(win)
         return out.get("v")
 

@@ -204,3 +204,136 @@ class TestFromLoad(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def make_two_refs(n=6, p=4):
+    """SampleID, Protein, Dry matter (references), Batch, Temp (metadata), then spectra."""
+    rng = np.random.default_rng(1)
+    frame = pd.DataFrame({"SampleID": [f"S{i + 1}" for i in range(n)],
+                          "Protein": np.arange(n, dtype=float) + 10, "Dry matter": np.full(n, 80.0),
+                          "Batch": list("ABABAB")[:n], "Temp": ["20", "21,5", "", "x", "23", "24"][:n]})
+    wl = np.linspace(1000, 1300, p)
+    for w in wl:
+        frame[f"{w:g}"] = rng.normal(size=n)
+    return frame, de.from_load_settings(frame, 2, 3, 6, 5 + p, sid_col=1, wavelengths=wl)
+
+
+class TestFormulas(unittest.TestCase):
+    def setUp(self):
+        self.frame, self.ds = make_two_refs()
+
+    def test_arithmetic_functions_and_numbers(self):
+        cols, allowed = self.ds.columns, self.ds.formula_inputs()
+        get = self.ds._column_values
+        f = de.parse_formula("[Protein] / [dry matter] * 100", cols, allowed)
+        np.testing.assert_allclose(f.evaluate(get, 6), (np.arange(6) + 10) / 80 * 100)
+        f = de.parse_formula("log10([#2]) + 2^2 - -1", cols, allowed)
+        np.testing.assert_allclose(f.evaluate(get, 6), np.log10(np.arange(6) + 10) + 5)
+        f = de.parse_formula("max([Temp], 22) ", cols, allowed)     # text metadata read as numbers, else empty
+        np.testing.assert_allclose(f.evaluate(get, 6), [22, 22, np.nan, np.nan, 23, 24])
+
+    def test_bad_results_are_empty(self):
+        f = de.parse_formula("log([Protein] - 12) + 1 / ([Protein] - 11)", self.ds.columns, self.ds.formula_inputs())
+        v = f.evaluate(self.ds._column_values, 6)
+        self.assertTrue(np.isnan(v[:3]).all())                       # log of <= 0, and division by zero
+        self.assertTrue(np.isfinite(v[3:]).all())
+
+    def test_refused(self):
+        cols, allowed = self.ds.columns, self.ds.formula_inputs()
+        for text in ("", "[Protein", "[Nope] * 2", "[1000] * 2", "[SampleID]", "Protein * 2", "3 * 4",
+                     "__import__('os')", "[Protein].real", "open([Protein])", "[Protein] if 1 else 2",
+                     "[Protein] < 3", "log", "log([Protein], 2)", "[#99]", "'a'", "[Protein] @ 2"):
+            with self.assertRaises(de.EditError, msg=text):
+                de.parse_formula(text, cols, allowed)
+
+
+class TestComputedColumns(unittest.TestCase):
+    def setUp(self):
+        self.frame, self.ds = make_two_refs()
+
+    def test_added_after_loaded_columns_and_modelled(self):
+        ds = self.ds
+        n0 = ds.n_cols
+        c = ds.add_computed_column("Protein DM", "[Protein] / [Dry matter] * 100")
+        self.assertEqual(c, n0)
+        self.assertEqual(ds.roles[c], de.ROLE_REF)
+        self.assertTrue(ds.is_computed(c) and not ds.is_computed(1))
+        a = ds.active()
+        self.assertEqual(a["ref_names"], ["Protein", "Dry matter", "Protein DM"])
+        np.testing.assert_allclose(a["y"][:, 2], (np.arange(6) + 10) / 0.8)
+        self.assertEqual(list(a["frame"].columns[:n0]), list(self.frame.columns))   # loaded positions unchanged
+        self.assertIn("1 computed column", ds.summary())
+
+    def test_cells_are_read_only_and_follow_their_inputs(self):
+        ds = self.ds
+        c = ds.add_computed_column("P2", "[Protein] * 2")
+        changed, refused = ds.set_cells([(0, c, "5"), (0, 1, "50")])
+        self.assertEqual((changed, len(refused)), (1, 1))
+        self.assertEqual(ds.value(0, c), 100.0)
+        changed, refused, _ = ds.paste(0, c - 1, "1\t2")             # the computed cell of the block is refused
+        self.assertEqual(len(refused), 1)
+        ds.undo()
+        ds.undo()
+        self.assertEqual(ds.value(0, c), 20.0)
+        ds.redo()
+        self.assertEqual(ds.value(0, c), 100.0)
+
+    def test_chained_edit_remove_and_undo(self):
+        ds = self.ds
+        a = ds.add_computed_column("A", "[Protein] + 1")
+        b = ds.add_computed_column("B", "[A] * 2")
+        self.assertEqual(ds.value(0, b), 22.0)
+        with self.assertRaises(de.EditError):
+            ds.remove_computed_column(a)                              # B uses it
+        with self.assertRaises(de.EditError):
+            ds.edit_computed_column(a, "A", "[B] + 1")                # may only read columns to its left
+        with self.assertRaises(de.EditError):
+            ds.edit_computed_column(a, "A renamed", "[Protein] + 1")  # B refers to it by name
+        with self.assertRaises(de.EditError):
+            ds.add_computed_column("protein", "[Protein]")            # name taken (case ignored)
+        with self.assertRaises(de.EditError):
+            ds.remove_computed_column(1)                              # loaded columns are excluded, not removed
+        ds.edit_computed_column(a, "A", "[Protein] + 2")
+        self.assertEqual(ds.value(0, b), 24.0)
+        ds.set_cols_excluded([b])
+        ds.remove_computed_column(b)
+        self.assertEqual(ds.n_cols, a + 1)
+        self.assertNotIn(b, ds.col_excluded)
+        ds.remove_computed_column(a)
+        self.assertEqual(ds.computed, [])
+        for _ in range(4):
+            ds.undo()                                                # remove A, remove B, exclude B, edit A
+        self.assertEqual([x["name"] for x in ds.computed], ["A", "B"])
+        self.assertEqual(ds.value(0, b), 22.0)
+        self.assertNotIn(b, ds.col_excluded)
+        ds.redo()
+        ds.redo()
+        self.assertIn(b, ds.col_excluded)
+
+    def test_removing_shifts_later_exclusions(self):
+        ds = self.ds
+        a = ds.add_computed_column("A", "[Protein] + 1")
+        b = ds.add_computed_column("B", "[Dry matter] + 1")
+        ds.set_cols_excluded([b])
+        ds.remove_computed_column(a)
+        self.assertEqual(ds.columns[a], "B")
+        self.assertEqual(ds.col_excluded, {a})
+
+    def test_replace_a_reference_with_a_computed_one(self):
+        ds = self.ds
+        c = ds.add_computed_column("Protein DM", "[Protein] / [Dry matter] * 100")
+        ds.set_cols_excluded([1, 2])
+        self.assertEqual(ds.active()["ref_names"], ["Protein DM"])
+        with self.assertRaises(de.EditError):
+            ds.set_cols_excluded([c])                                 # the last included reference
+        with self.assertRaises(de.EditError):
+            ds.remove_computed_column(c)
+
+    def test_preview_sort_and_find(self):
+        ds = self.ds
+        vals, empty = ds.preview_formula("100 / ([Protein] - 10)")
+        self.assertEqual(empty, 1)
+        c = ds.add_computed_column("Inv", "100 / ([Protein] - 10)")
+        ds.sort_by(c, ascending=True)
+        self.assertEqual(ds.order[-1], 0)                              # its empty cell sorts last
+        self.assertEqual(ds.find("33.3")[1], c)
