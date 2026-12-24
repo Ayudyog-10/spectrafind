@@ -104,7 +104,7 @@ jobs:
           dist/SpectraFind.app/Contents/MacOS/SpectraFind --selfcheck "$PWD/selfcheck.txt" || { cat selfcheck.txt; exit 1; }
           cat selfcheck.txt
       - name: User manual (PDF)
-        if: matrix.kind == 'macos'
+        if: matrix.kind == 'windows'
         run: python -c "from core.help_content import build_pdf; build_pdf('dist/SpectraFind-User-Manual.pdf')"
       - uses: actions/upload-artifact@v4
         with:
@@ -117,7 +117,9 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs even if the macOS job failed or was cancelled (GitHub's Apple Silicon machines are often busy):
+    # the unsigned dmg is held back anyway. The check step below decides what is required.
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -128,6 +130,11 @@ jobs:
         env:
           HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
         run: |
+          test -f out/SpectraFind-Setup-Windows.exe || { echo "Windows installer missing: no release"; exit 1; }
+          test -f out/SpectraFind-User-Manual.pdf || { echo "User manual missing: no release"; exit 1; }
+          if [ "$HAS_CERT" = "true" ] && [ ! -f out/SpectraFind-macOS.dmg ]; then
+            echo "Signed macOS build expected but missing: no release"; exit 1
+          fi
           if [ "$HAS_CERT" != "true" ]; then
             rm -f out/SpectraFind-macOS.dmg
             echo "macOS dmg not signed: held back from the release (still available as a workflow artifact)"
