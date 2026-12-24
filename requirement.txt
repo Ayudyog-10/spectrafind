@@ -60,3 +60,4 @@ skops==0.16.0
 pydantic==2.14.4
 keyring==25.7.0
 tkinterdnd2==0.7.0
+tksheet==7.6.0

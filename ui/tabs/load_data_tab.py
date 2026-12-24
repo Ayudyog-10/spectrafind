@@ -257,6 +257,9 @@ class LoadDataTabMixin:
         self.tab_data_table = tk.Frame(self.data_notebook, bg="white")
         self.data_notebook.add(self.tab_data_table, text="   Data Table   ")
 
+        # 🟢 Data editor: editable spreadsheet of the loaded table (ui/data_editor.py)
+        self.create_data_editor_subtab(self.data_notebook)
+
         # 🟢 Tab 3: Summary Stats
         self.tab_summary_stats = tk.Frame(self.data_notebook, bg="white")
         self.data_notebook.add(self.tab_summary_stats, text="   Summary Stats   ")
@@ -601,6 +604,8 @@ class LoadDataTabMixin:
             if self.wavelengths is not None:
                 self.original_wavelengths = self.wavelengths.copy()
             self.data_status = "RAW"
+            if hasattr(self, "editor_reset_from_load"):
+                self.editor_reset_from_load(start_ref, end_ref, start_spec, end_spec, sid_col)
 
             # Update the status display
             if hasattr(self, 'data_status_text'):
@@ -636,6 +641,8 @@ class LoadDataTabMixin:
             if file_path:
                 df_wave = pd.read_excel(file_path)
                 self.wavelengths = df_wave.iloc[:, 0].values
+                if hasattr(self, "editor_set_wavelengths"):
+                    self.editor_set_wavelengths(self.wavelengths)
                 messagebox.showinfo("Success", "Wavelengths successfully loaded.")
         except Exception as e:
             messagebox.showerror("Error", f"An error occurred: {e}")

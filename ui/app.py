@@ -29,6 +29,7 @@ from core import validation as va
 from ui.styles import StylesMixin
 from ui.assistant import AssistantMixin
 from ui.help import HelpMixin
+from ui.data_editor import DataEditorMixin
 from ui.tabs.load_data_tab import LoadDataTabMixin
 from ui.tabs.preprocessing_tab import PreprocessingTabMixin
 from ui.tabs.classification_tab import ClassificationTabMixin
@@ -51,6 +52,7 @@ class CalibrationApp(
     ShellMixin,
     AssistantMixin,
     HelpMixin,
+    DataEditorMixin,
     LoadDataTabMixin,
     PreprocessingTabMixin,
     ClassificationTabMixin,

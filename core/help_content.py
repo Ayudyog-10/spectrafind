@@ -102,6 +102,44 @@ MANUAL = [
               "gives honest error estimates. Use 0 for none."),
         ("tip", "Data Table and Summary Stats tabs on the right let you check the import before going on."),
     ]),
+    dict(id="data_editor", group="Workflow", title="1a  Data editor", page="tab_load_data", body=[
+        ("p", "The Data editor tab on the Load data page shows the loaded table as a spreadsheet. Change values, "
+              "leave out samples or variables, and name groups of them for model building. Every change takes "
+              "effect straight away: the spectra plot is redrawn, and every page after Load data uses the edited "
+              "data."),
+        ("h", "Editing and pasting"),
+        ("bullets", [
+            "Double-click a cell or start typing to change it. Reference and spectral cells take numbers only. A "
+            "decimal comma (1,25) is accepted. Text and empty values are refused, and the cell keeps its old value.",
+            "Paste (Ctrl+V, or ⌘V on Mac) puts a block copied from Excel at the selected cell. Pasting never adds "
+            "rows or columns: cells that fall outside the table are left out, and the status line says how many.",
+            "Copy (Ctrl+C or ⌘C) copies the selection at full precision. Copy with headers in the right-click menu "
+            "copies the column names too. The table shows 6 significant digits.",
+            "Undo (Ctrl+Z or ⌘Z) and Redo (Ctrl+Y, or ⇧⌘Z on Mac) cover every change: edits, pastes, exclusions, sets "
+            "and sorting.",
+        ]),
+        ("h", "Excluding samples and variables"),
+        ("p", "Select rows or columns (click a row number or column header, or select any cells in them), then choose "
+              "Exclude samples or Exclude variables. Excluded rows and columns stay in the table, greyed out, and "
+              "Include brings them back. They are left out of every model, and excluded spectra are drawn grey and "
+              "dashed in the plot. Replicate scans are still grouped by sample ID in test sets and cross-validation. "
+              "A saved model records which variables it uses, so it picks the same ones from new spectra."),
+        ("h", "Sample sets and variable sets"),
+        ("bullets", [
+            "New sample set… names the selected rows, for example calibration or test. On the Build model page, "
+            "choose Sample set: test under Test set selection to use it as the test set. Other scans of a sample in "
+            "the set go into the test set with it.",
+            "New variable set… names a wavelength region. Choose it under Variables on the Build model page, and models "
+            "use only those variables (minus any excluded ones).",
+            "Select picks a set's rows or columns in the table. Delete removes the set, but not its data.",
+        ]),
+        ("h", "Sorting and finding"),
+        ("p", "Sort by orders the rows by the sample ID, a reference or another metadata column. Numbers sort by value "
+              "and empty cells go last. Rows keep their loaded number in the row header, so sets are not affected. "
+              "Find (Ctrl+F or ⌘F) searches every cell. Press Enter or Next for the next match."),
+        ("warn", "Changing the table rebuilds the working data from the raw values. If preprocessing was already "
+                 "applied, SpectraFind asks first. Apply the preprocessing again afterwards."),
+    ]),
     dict(id="preprocess", group="Workflow", title="2  Preprocess", page="tab_preprocessing", body=[
         ("p", "Preprocessing removes effects that are not chemistry: light scatter, baseline shifts, path-length "
               "differences and noise. Steps run in the order listed; drag to reorder."),
@@ -301,6 +339,8 @@ MANUAL = [
         ("table", [["Key", "Action"],
                    ["F1", "Help for the current page"],
                    ["Ctrl+F (⌘F on Mac) in Help", "Search the manual and FAQs"],
+                   ["Ctrl+Z / Ctrl+Y (⌘Z / ⇧⌘Z) in the Data editor", "Undo / redo a change to the table"],
+                   ["Ctrl+C / Ctrl+V (⌘C / ⌘V) in the Data editor", "Copy the selection / paste a block from Excel"],
                    ["Enter in the assistant", "Send the message"]]),
     ]),
     dict(id="appearance", group="Reference", title="Appearance", page=None, body=[
@@ -337,6 +377,9 @@ FAQ = [
     ("Data", "Do my spectra leave my computer?",
      "No. Licensing sends only your registration details and computer identifiers. The AI assistant sends summaries, "
      "never the spectra."),
+    ("Data", "How do I remove an outlier or a bad wavelength region without deleting it?",
+     "Use the Data editor tab on the Load data page. Select the rows or columns and choose Exclude samples or Exclude "
+     "variables. They stay in the table, greyed out, and models leave them out. Include, or Undo, brings them back."),
     ("Data", "Why should I set a Sample ID column?",
      "Replicate scans of one sample are nearly identical. If one replicate is in training and another in the test set, "
      "the error looks better than it really is. With sample IDs SpectraFind keeps replicates together."),

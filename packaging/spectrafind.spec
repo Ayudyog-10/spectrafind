@@ -17,7 +17,7 @@ binaries = collect_dynamic_libs("xgboost")
 no_tests = lambda name: ".tests" not in name and not name.endswith(".conftest")
 hidden = (collect_submodules("keyring.backends") + collect_submodules("sklearn", filter=no_tests) + collect_submodules("skops", filter=no_tests)
           + collect_submodules("core") + collect_submodules("ui") + collect_submodules("auth")
-          + ["scipy.io", "scipy.special.cython_special", "xgboost", "pydantic", "tkinterdnd2", "PIL._tkinter_finder",
+          + ["scipy.io", "scipy.special.cython_special", "xgboost", "pydantic", "tkinterdnd2", "tksheet", "PIL._tkinter_finder",
              "matplotlib.backends.backend_tkagg", "openpyxl", "docx"])
 
 a = Analysis([os.path.join(ROOT, "main.py")], pathex=[ROOT], binaries=binaries, datas=datas, hiddenimports=hidden,
