@@ -1,0 +1,116 @@
+# Builds the Windows installer and the macOS disk image, and publishes them as a GitHub release.
+# Trigger: push a tag such as v3.16.0 (or run it by hand from the Actions tab for a test build without a release).
+# Needs two repository variables (Settings > Secrets and variables > Actions > Variables):
+#   LICENSE_PUBLIC_KEY_PEM  contents of license_public_key.pem (public key, not secret)
+#   LICENSE_SERVER_URL      the Apps Script web app URL ending in /exec
+# Optional secrets for a signed, notarised macOS build: MACOS_CERT_P12 (base64), MACOS_CERT_PASSWORD,
+#   MACOS_SIGN_IDENTITY, APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            kind: windows
+          - os: macos-14
+            kind: macos
+    runs-on: ${{ matrix.os }}
+    env:
+      HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Licence settings
+        shell: bash
+        env:
+          PEM: ${{ vars.LICENSE_PUBLIC_KEY_PEM }}
+          URL: ${{ vars.LICENSE_SERVER_URL }}
+        run: |
+          if [ -z "$PEM" ] || [ -z "$URL" ]; then
+            echo "::error::Set the repository variables LICENSE_PUBLIC_KEY_PEM and LICENSE_SERVER_URL first."; exit 1
+          fi
+          printf '%s\n' "$PEM" > license_public_key.pem
+          python - "$URL" <<'PY'
+          import re, sys
+          p = "config/license_config.py"
+          s = open(p, encoding="utf-8").read()
+          s = re.sub(r'DEFAULT_LICENSE_SERVER_URL = ".*?"', f'DEFAULT_LICENSE_SERVER_URL = "{sys.argv[1]}"', s, count=1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          v="${GITHUB_REF_NAME#v}"; [[ "$GITHUB_REF" == refs/tags/v* ]] || v="3.16.0"
+          echo "SPECTRAFIND_VERSION=$v" >> "$GITHUB_ENV"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirement.txt pyinstaller
+      - name: Tests
+        run: python -m unittest tests.test_core tests.test_validation_module tests.test_readers tests.test_agent
+      - name: Build (Windows)
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean packaging/spectrafind.spec
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\windows\SpectraFind.iss
+      - name: Import signing certificate (macOS, optional)
+        if: matrix.kind == 'macos' && env.HAS_CERT == 'true'
+        env:
+          P12: ${{ secrets.MACOS_CERT_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          echo "$P12" | base64 --decode > cert.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import cert.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+          rm cert.p12
+      - name: Build (macOS)
+        if: matrix.kind == 'macos'
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: bash packaging/build_macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spectrafind-${{ matrix.kind }}
+          path: |
+            dist/SpectraFind-Setup-Windows.exe
+            dist/SpectraFind-macOS.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: SpectraFind ${{ github.ref_name }}
+          files: out/*
+          body: |
+            **Windows 10/11 (64-bit):** SpectraFind-Setup-Windows.exe
+            **macOS 12+ (Apple Silicon):** SpectraFind-macOS.dmg
+            Verify downloads against SHA256SUMS.txt. New users get a 30-day trial after registering with a Gmail address.
+            SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India.

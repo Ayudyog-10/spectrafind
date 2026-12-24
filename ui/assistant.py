@@ -159,7 +159,7 @@ class AssistantMixin:
         self.a_chat.tag_configure("bad", foreground=T.BAD, font=T.font(9, "bold"))
 
         # approval card (hidden until needed)
-        self.a_appr = tk.Frame(b, bg=T.WARN_TINT if hasattr(T, "WARN_TINT") else "#FFFBEB", highlightthickness=1,
+        self.a_appr = tk.Frame(b, bg=T.WARN_TINT, highlightthickness=1,
                                highlightbackground=T.WARN)
         ab = self.a_appr.cget("bg")
         tk.Label(self.a_appr, text="APPROVAL NEEDED", bg=ab, fg=T.WARN, font=T.font(8, "bold")).pack(anchor="w", padx=14, pady=(10, 0))

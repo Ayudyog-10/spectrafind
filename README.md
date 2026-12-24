@@ -26,6 +26,8 @@
 - ✅ **Method Validation (ICH Q2(R2))** — locked protocol with acceptance criteria, specificity, range, accuracy, precision (ANOVA), QL, robustness, DD-SIMCA identification challenge, PDF report with hashes
 - ✅ **Any spectral format** — CSV/TSV/TXT/Excel in any layout (spectra in rows or columns, wavelength/wavenumber headers detected), JCAMP-DX (incl. compressed), Thermo/GRAMS SPC, Bruker OPUS, Thermo OMNIC SPA, ASD, Ocean ProcSpec, MATLAB, folders and ZIPs; spectra from other instrument grids interpolated onto the model's grid (never extrapolated). Closed formats (FOSS, Unscrambler …): export CSV or JCAMP-DX
 - ✅ **AI assistant (bring your own key)** — drop data (files, folders, ZIPs, Google Drive link); Claude, ChatGPT, Gemini, DeepSeek, Groq, OpenRouter or offline Ollama plans the analysis and calls SpectraFind's own functions (typed, validated inputs); every step that changes anything needs a named person's approval; hash-chained audit trail; the model never receives spectra; keys in the OS keychain
+- ✅ **Claude Desktop (MCP)** — optional local MCP server (`SpectraFind --mcp`): Claude Desktop drives SpectraFind with the same validated tools; licence-gated, folder allow-list, audit trail. See [docs/MCP.md](docs/MCP.md)
+- ✅ **Light, dark or system appearance** — switch in the sidebar
 - ✅ **Corporate PDF reports** — cover block, document ID, page X of Y, Ayudyog trademark footer, signature table
 - 📈 **Data Visualization** — Q², R²pred, LOO cross-validation score plots with PDF report export
 - 🌈 **Linear Graph** — Custom linear plotting tools

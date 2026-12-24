@@ -79,6 +79,16 @@ class AuditTest(unittest.TestCase):
 
 
 class ToolValidationTest(unittest.TestCase):
+    def test_concurrent_writers(self):
+        d = tempfile.mkdtemp()
+        log = AuditLog(os.path.join(d, "a.jsonl"))
+        ts = [threading.Thread(target=lambda i=i: [log.record("e", {"t": i, "n": n}) for n in range(50)]) for i in range(8)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        ok, msg = log.verify()
+        self.assertTrue(ok, msg)
+        self.assertEqual(log._seq, 400)
+
     def test_typed_inputs(self):
         ok, err = tools.validate("build_pls_model", {"dataset": "D1", "preprocessing": [{"op": "savgol", "window": 10, "poly": 2}]})
         self.assertIsNone(ok)

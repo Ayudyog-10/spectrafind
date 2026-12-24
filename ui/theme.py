@@ -35,8 +35,81 @@ WARN_TEXT = "#B45309"
 WARN_TINT = "#FFFBEB"
 BAD = "#DC2626"
 BAD_TINT = "#FEF2F2"
+DEEP = "#111827"          # where legacy code used a dark panel background
+DISABLED = "#A3AAB9"
+DOT = "#B8BECC"
+DANGER_LINE = "#F5C2C2"
+TEAL_TEXT = "#0E7490"
+MODE = "light"
 SPECTRUM = ("#7C3AED", "#2563EB", "#06B6D4", "#10B981", "#EAB308", "#F97316")
 SERIES = ["#6366F1", "#06B6D4", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#0EA5E9", "#84CC16", "#EC4899", "#64748B"]
+
+_TOKENS = ("BG", "SURFACE", "RAISED", "LINE", "INK", "MUTE", "BRAND", "BRAND_DARK", "BRAND_TEXT", "BRAND_TINT",
+           "BRAND_LINE", "ACCENT", "OK", "OK_TINT", "WARN", "WARN_TEXT", "WARN_TINT", "BAD", "BAD_TINT", "DEEP",
+           "DISABLED", "DOT", "DANGER_LINE", "TEAL_TEXT")
+LIGHT = {k: globals()[k] for k in _TOKENS}
+# METASPEQ Studio dark theme (globals.css [data-theme="dark"]); buttons keep indigo 500 for white-text contrast
+DARK = dict(BG="#080A12", SURFACE="#0F121E", RAISED="#161A2A", LINE="#282E46", INK="#E8ECF8", MUTE="#8A94B0",
+            BRAND="#6366F1", BRAND_DARK="#818CF8", BRAND_TEXT="#A5B4FC", BRAND_TINT="#1C2042", BRAND_LINE="#3D428A",
+            ACCENT="#22D3EE", OK="#34D399", OK_TINT="#0B2A22", WARN="#FBBF24", WARN_TEXT="#FBBF24", WARN_TINT="#2A2110",
+            BAD="#F87171", BAD_TINT="#2C1418", DEEP="#161A2A", DISABLED="#5A6380", DOT="#4A5270",
+            DANGER_LINE="#5B2A30", TEAL_TEXT="#22D3EE")
+MODES = ("light", "dark", "system")
+
+
+def system_prefers_dark():
+    """macOS and Windows appearance setting; False when it cannot be read."""
+    try:
+        if sys.platform == "darwin":
+            import subprocess
+            out = subprocess.run(["defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True, text=True,
+                                 timeout=3)
+            return out.stdout.strip().lower() == "dark"
+        if sys.platform == "win32":
+            import winreg
+            k = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                               r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+            return winreg.QueryValueEx(k, "AppsUseLightTheme")[0] == 0
+    except Exception:                                    # noqa: BLE001
+        pass
+    return False
+
+
+def set_mode(mode):
+    """Switch the palette ('light', 'dark' or 'system'). Call before the window is built."""
+    global MODE, KINDS
+    effective = ("dark" if system_prefers_dark() else "light") if mode == "system" else mode
+    globals().update(DARK if effective == "dark" else LIGHT)
+    MODE = effective
+    KINDS = _kinds() if "_kinds" in globals() else None
+    _cache.clear()
+    return effective
+
+
+def _settings_path():
+    from config.license_config import licence_dir
+    return licence_dir() / "settings.json"
+
+
+def load_preference():
+    import json
+    try:
+        return json.loads(_settings_path().read_text()).get("theme", "light")
+    except Exception:                                    # noqa: BLE001
+        return "light"
+
+
+def save_preference(mode):
+    import json
+    p = _settings_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        data = json.loads(p.read_text())
+    except Exception:                                    # noqa: BLE001
+        data = {}
+    data["theme"] = mode
+    p.write_text(json.dumps(data, indent=2))
+
 
 UI_FAMILY = "Segoe UI"
 MONO_FAMILY = "Consolas"
@@ -99,10 +172,10 @@ def tone(colour, role="bg"):
         if chroma < 0.17:          # slate greys (#64748B, #5B6B7B) are text greys, not brand colours
             out = INK if light < 0.3 else MUTE if light < 0.78 else "#FFFFFF"
         else:
-            out = {"red": BAD, "orange": WARN_TEXT, "yellow": WARN_TEXT, "green": OK, "teal": "#0E7490"}.get(fam, BRAND_TEXT)
+            out = {"red": BAD, "orange": WARN_TEXT, "yellow": WARN_TEXT, "green": OK, "teal": TEAL_TEXT}.get(fam, BRAND_TEXT)
     else:  # background
         if chroma < 0.07:
-            out = SURFACE if light >= 0.985 else BG if light >= 0.72 else INK if light < 0.3 else MUTE
+            out = SURFACE if light >= 0.985 else BG if light >= 0.72 else DEEP if light < 0.3 else MUTE
         elif light >= 0.86:
             out = {"red": BAD_TINT, "orange": WARN_TINT, "yellow": WARN_TINT, "green": OK_TINT}.get(fam, RAISED)
         else:
@@ -238,12 +311,16 @@ def _themed(base):
 
 # ═══════════════════════════════ flat button ═══════════════════════════════
 _DANGER = re.compile(r"\b(clear|delete|remove|reset|discard)\b", re.I)
-KINDS = {
-    "primary": dict(bg=BRAND, fg="#FFFFFF", hover=BRAND_DARK, border=BRAND),
-    "secondary": dict(bg=RAISED, fg=INK, hover=LINE, border=LINE),
-    "danger": dict(bg=SURFACE, fg=BAD, hover=BAD_TINT, border="#F5C2C2"),
-    "nav": dict(bg=BG, fg=MUTE, hover=RAISED, border=BG),
-}
+def _kinds():
+    return {
+        "primary": dict(bg=BRAND, fg="#FFFFFF", hover=BRAND_DARK, border=BRAND),
+        "secondary": dict(bg=RAISED, fg=INK, hover=LINE, border=LINE),
+        "danger": dict(bg=SURFACE, fg=BAD, hover=BAD_TINT, border=DANGER_LINE),
+        "nav": dict(bg=BG, fg=MUTE, hover=RAISED, border=BG),
+    }
+
+
+KINDS = _kinds()
 
 
 def button_kind(bg, text):
@@ -287,7 +364,7 @@ class FlatButton(tk.Label):
     def _paint(self):
         k = KINDS[self._kind]
         if self._state == "disabled":
-            tk.Label.configure(self, bg=RAISED, fg="#A3AAB9", highlightbackground=LINE, highlightcolor=LINE, cursor="arrow")
+            tk.Label.configure(self, bg=RAISED, fg=DISABLED, highlightbackground=LINE, highlightcolor=LINE, cursor="arrow")
         else:
             bg = k["hover"] if self._hover else k["bg"]
             tk.Label.configure(self, bg=bg, fg=k["fg"], highlightbackground=k["border"], highlightcolor=k["border"],
@@ -424,7 +501,7 @@ def base_styles(style):
     c(".", background=BG, foreground=INK, font=font(10), bordercolor=LINE, lightcolor=SURFACE, darkcolor=SURFACE,
       troughcolor=RAISED, focuscolor=BRAND_LINE, selectbackground=BRAND_TINT, selectforeground=INK,
       fieldbackground=SURFACE, insertcolor=INK)
-    m(".", foreground=[("disabled", "#A3AAB9")])
+    m(".", foreground=[("disabled", DISABLED)])
     c("TFrame", background=BG)
     c("TLabel", background=BG, foreground=INK)
     for name, kind in (("TButton", "secondary"), ("Accent.TButton", "primary"), ("Danger.TButton", "danger")):
@@ -432,7 +509,7 @@ def base_styles(style):
         c(name, background=k["bg"], foreground=k["fg"], bordercolor=k["border"], lightcolor=k["bg"], darkcolor=k["bg"],
           relief="flat", padding=(12, 6), font=font(10, "bold" if kind == "primary" else "normal"), focusthickness=0)
         m(name, background=[("disabled", RAISED), ("pressed", k["hover"]), ("active", k["hover"])],
-          foreground=[("disabled", "#A3AAB9")], bordercolor=[("focus", BRAND_LINE)],
+          foreground=[("disabled", DISABLED)], bordercolor=[("focus", BRAND_LINE)],
           lightcolor=[("pressed", k["hover"]), ("active", k["hover"])], darkcolor=[("pressed", k["hover"]), ("active", k["hover"])])
     for legacy, kind in (("Custom.TButton", "primary"), ("Blue.TButton", "primary"), ("Green.TButton", "primary"),
                          ("Purple.TButton", "primary"), ("Red.TButton", "danger"), ("Orange.TButton", "secondary"),
@@ -442,12 +519,12 @@ def base_styles(style):
           relief="flat", font=font(9 if legacy == "Small.TButton" else 10, "bold"),
           padding=(6, 2) if legacy == "Small.TButton" else (12, 6))
         m(legacy, background=[("disabled", RAISED), ("pressed", k["hover"]), ("active", k["hover"])],
-          foreground=[("disabled", "#A3AAB9"), ("active", k["fg"])])
+          foreground=[("disabled", DISABLED), ("active", k["fg"])])
     for name in ("TEntry", "TSpinbox", "TCombobox"):
         c(name, fieldbackground=SURFACE, background=SURFACE, foreground=INK, bordercolor=LINE, lightcolor=SURFACE,
           darkcolor=SURFACE, arrowcolor=MUTE, padding=(6, 4), insertcolor=INK)
         m(name, bordercolor=[("focus", BRAND)], lightcolor=[("focus", BRAND_TINT)],
-          fieldbackground=[("readonly", SURFACE), ("disabled", RAISED)], foreground=[("disabled", "#A3AAB9")])
+          fieldbackground=[("readonly", SURFACE), ("disabled", RAISED)], foreground=[("disabled", DISABLED)])
     for name in ("TNotebook", "Data.TNotebook"):
         c(name, background=BG, borderwidth=0, tabmargins=(0, 4, 0, 0), bordercolor=LINE, lightcolor=BG, darkcolor=BG)
         c(name + ".Tab", background=BG, foreground=MUTE, padding=(9, 5), font=font(10), bordercolor=LINE,
@@ -486,7 +563,9 @@ def base_styles(style):
 
 
 def matplotlib_style():
+    """Plots use the light palette in both modes, like printed charts: tab code draws labels in black."""
     import matplotlib as mpl
+    SURFACE, INK, MUTE, LINE = LIGHT["SURFACE"], LIGHT["INK"], LIGHT["MUTE"], LIGHT["LINE"]
     mpl.rcParams.update({
         "axes.prop_cycle": mpl.cycler(color=SERIES),
         "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -675,6 +754,10 @@ def _toolbar_class():
                 self._state = str(kw.pop("state"))
                 tk.Label.configure(self, cursor="arrow" if self._state == "disabled" else "hand2")
                 self._set()
+            for k in ("bg", "background", "highlightbackground"):
+                kw.pop(k, None)                  # the button keeps its own theme colours
+            if isinstance(cnf, dict):
+                cnf = {k: v for k, v in cnf.items() if k not in ("bg", "background", "highlightbackground")} or None
             if kw or cnf:
                 return tk.Label.configure(self, cnf, **kw)
 

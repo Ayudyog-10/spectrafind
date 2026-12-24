@@ -50,6 +50,26 @@ class ShellMixin:
         self._licence_labels[0].pack_configure(pady=(8, 0))
         self._licence_labels[-1].pack_configure(pady=(2, 8))
 
+        # appearance: Light / Dark / System
+        ap = tk.Frame(side, bg=T.SURFACE)
+        ap.pack(fill="x", side="bottom", padx=14, pady=(10, 0))
+        tk.Label(ap, text="APPEARANCE", bg=T.SURFACE, fg=T.MUTE, font=T.font(7, "bold")).pack(anchor="w", pady=(0, 4))
+        seg = tk.Frame(ap, bg=T.RAISED, highlightthickness=1, highlightbackground=T.LINE)
+        seg.pack(fill="x")
+        self._theme_chips = {}
+        for i, (mode, label) in enumerate((("light", "Light"), ("dark", "Dark"), ("system", "System"))):
+            on = getattr(self, "theme_choice", "light") == mode
+            chip = tk.Label(seg, text=label, bg=T.SURFACE if on else T.RAISED, fg=T.INK if on else T.MUTE,
+                            font=T.font(9, "bold" if on else "normal"), pady=4, cursor="hand2")
+            chip.grid(row=0, column=i, sticky="ew", padx=2, pady=2)
+            seg.columnconfigure(i, weight=1, uniform="seg")
+            chip.bind("<Button-1>", lambda e, m=mode: self.change_theme(m))
+            self._theme_chips[mode] = chip
+
+        # the navigation takes the space left after the bottom items, so they are never squeezed
+        self.nav.pack_forget()
+        self.nav.pack(fill="both", expand=True, padx=12)
+
         # ── content ──
         main = tk.Frame(self.shell, bg=T.BG)
         main.pack(side="left", fill="both", expand=True)
@@ -105,6 +125,23 @@ class ShellMixin:
         self._paint_nav(info, False)
         return frame
 
+    def change_theme(self, mode):
+        """Save the appearance choice and restart SpectraFind to apply it (after asking)."""
+        if mode == getattr(self, "theme_choice", "light"):
+            return
+        from tkinter import messagebox
+        T.save_preference(mode)
+        if messagebox.askyesno("Appearance", f"{mode.capitalize()} appearance is saved. Restart SpectraFind now to "
+                               "apply it?\n\nUnsaved work (loaded data, models not yet saved) will be lost. Choose No "
+                               "to apply it the next time SpectraFind starts."):
+            import os
+            import subprocess
+            import sys
+            args = [sys.executable] + (sys.argv[1:] if getattr(sys, "frozen", False) else sys.argv)
+            subprocess.Popen(args, cwd=os.getcwd())
+            self.root.destroy()
+            sys.exit(0)
+
     def show_page(self, frame):
         self.tab_control.select(frame)
 
@@ -131,7 +168,7 @@ class ShellMixin:
             c.create_oval(2, 2, 20, 20, fill=fill, outline=T.BRAND if active else T.LINE)
             c.create_text(11, 11, text=str(info["step"]), fill=ink, font=T.font(8, "bold"))
         else:
-            c.create_oval(8, 8, 14, 14, fill=T.BRAND if active else "#B8BECC", outline="")
+            c.create_oval(8, 8, 14, 14, fill=T.BRAND if active else T.DOT, outline="")
 
     def _paint_nav(self, info, active):
         bg = T.BRAND_TINT if active else T.SURFACE
