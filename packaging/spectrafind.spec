@@ -18,7 +18,9 @@ no_tests = lambda name: ".tests" not in name and not name.endswith(".conftest")
 hidden = (collect_submodules("keyring.backends") + collect_submodules("sklearn", filter=no_tests) + collect_submodules("skops", filter=no_tests)
           + collect_submodules("core") + collect_submodules("ui") + collect_submodules("auth")
           + ["scipy.io", "scipy.special.cython_special", "xgboost", "pydantic", "tkinterdnd2", "tksheet", "PIL._tkinter_finder",
-             "matplotlib.backends.backend_tkagg", "openpyxl", "docx"])
+             "matplotlib.backends.backend_tkagg", "openpyxl", "docx",
+             # skops/io/old has no __init__.py, so collect_submodules misses it; skops imports these at start-up
+             "skops.io.old._general_v0", "skops.io.old._numpy_v0", "skops.io.old._numpy_v1"])
 
 a = Analysis([os.path.join(ROOT, "main.py")], pathex=[ROOT], binaries=binaries, datas=datas, hiddenimports=hidden,
              excludes=["pytest", "IPython", "notebook", "PyQt5", "PySide6"], noarchive=False)
