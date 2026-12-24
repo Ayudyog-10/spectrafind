@@ -37,6 +37,10 @@ def load_public_key_pem() -> bytes:
     path = Path(get_asset_path(PUBLIC_KEY_FILE))
     if not path.exists():
         path = Path(__file__).resolve().parent / PUBLIC_KEY_FILE
+    if not path.exists():
+        raise FileNotFoundError(
+            "This copy of SpectraFind was built without its licence public key (config/license_public_key.pem). "
+            "Download the official installer, or see docs/LICENSING.md to build with your own key.")
     return path.read_bytes()
 
 

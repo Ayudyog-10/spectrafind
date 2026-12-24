@@ -1,6 +1,15 @@
 import os
 import sys
 
+# MCP server mode (Claude Desktop and other MCP clients): no window, JSON-RPC on stdin/stdout.
+if "--mcp" in sys.argv:
+    os.environ["SPECTRAFIND_HEADLESS"] = "1"
+    import matplotlib
+    matplotlib.use("Agg")
+    from core.mcp_server import main as _mcp_main
+    _mcp_main(sys.argv[1:])
+    sys.exit(0)
+
 # 1. Suppress TensorFlow internal C++ logging
 os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3' 
@@ -30,5 +39,8 @@ if __name__ == '__main__':
     set_appusermodel_id(APP_ID)
     root = tk.Tk()
     app = CalibrationApp(root)
-    root.state('zoomed')
+    try:
+        root.state('zoomed')
+    except tk.TclError:
+        root.geometry(f"{root.winfo_screenwidth()}x{root.winfo_screenheight() - 60}+0+0")
     root.mainloop()

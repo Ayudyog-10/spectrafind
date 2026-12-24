@@ -1,0 +1,39 @@
+# Publishes the download page in site/ to GitHub Pages. The contact address comes from the repository variable
+# CONTACT_EMAIL (Settings > Secrets and variables > Actions > Variables); without it the contact lines are removed.
+name: Download page
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Contact address
+        env:
+          CONTACT: ${{ vars.CONTACT_EMAIL }}
+        run: |
+          if [ -n "$CONTACT" ]; then sed -i "s|__CONTACT_EMAIL__|$CONTACT|g" site/index.html
+          else sed -i '/data-contact/d' site/index.html; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

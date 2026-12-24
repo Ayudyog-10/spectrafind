@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import socket
+import threading
 from datetime import datetime, timezone
 
 GENESIS = "0" * 64
@@ -21,6 +22,7 @@ class AuditLog:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         self._last = GENESIS
         self._seq = 0
+        self._lock = threading.Lock()        # the window and the assistant's worker thread both write records
         if os.path.exists(path):
             ok, msg, last, seq = _scan(path)
             if not ok:
@@ -28,6 +30,10 @@ class AuditLog:
             self._last, self._seq = last, seq
 
     def record(self, event, details=None, actor=None):
+        with self._lock:
+            return self._record(event, details, actor)
+
+    def _record(self, event, details, actor):
         rec = {"seq": self._seq + 1, "time": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
                "event": event, "actor": actor or _user(), "computer": socket.gethostname(),
                "details": details or {}, "prev": self._last}

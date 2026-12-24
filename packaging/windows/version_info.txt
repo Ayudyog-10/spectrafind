@@ -1,0 +1,12 @@
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=(3, 16, 0, 0), prodvers=(3, 16, 0, 0), mask=0x3f, flags=0x0, OS=0x40004,
+                    fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[StringFileInfo([StringTable('040904B0', [
+      StringStruct('CompanyName', 'Ayudyog Private Limited'),
+      StringStruct('FileDescription', 'SpectraFind chemometrics and calibration'),
+      StringStruct('FileVersion', '3.16.0.0'),
+      StringStruct('LegalCopyright', '(c) 2026 Ayudyog Private Limited. All rights reserved.'),
+      StringStruct('LegalTrademarks', 'SpectraFind is a trademark of Ayudyog Private Limited.'),
+      StringStruct('ProductName', 'SpectraFind'),
+      StringStruct('ProductVersion', '3.16.0.0')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])])

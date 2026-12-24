@@ -75,6 +75,8 @@ class CalibrationApp(
         screen_width = root.winfo_screenwidth()
         screen_height = root.winfo_screenheight()
         self.root.geometry(f"{int(screen_width * 0.9)}x{int(screen_height * 0.9)}")
+        self.theme_choice = theme.load_preference()
+        theme.set_mode(self.theme_choice)
         theme.install(root, [sys.modules[n] for n in list(sys.modules) if n.startswith("ui.tabs.")])
         # Bind close event
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
@@ -89,7 +91,12 @@ class CalibrationApp(
 
         # Licence check last: it may start the main app straight away (valid licence, works offline).
         self.licence_state = None
-        self.licence_gate = LicenceGate(self.root, self)
+        try:
+            self.licence_gate = LicenceGate(self.root, self)
+        except FileNotFoundError as e:
+            messagebox.showerror("SpectraFind", str(e))
+            self.root.destroy()
+            raise SystemExit(1)
 
     def initialize_main_app(self):
         self.build_shell()
