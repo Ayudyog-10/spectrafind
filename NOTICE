@@ -1,0 +1,69 @@
+SpectraFind(TM) - third-party software notices
+
+SpectraFind is proprietary software of Ayudyog Private Limited (see LICENSE and EULA.txt).
+It includes or depends on the open-source components below. Each component is the property of its
+authors and is used under its own licence, which applies to that component only. Copies of these
+licences are included with each component in the installed application.
+
+Python (Python Software Foundation License) and Tcl/Tk (BSD-style licence) are also included.
+
+absl-py                2.5.1        Apache-2.0
+astunparse             1.6.3        BSD License
+certifi                2026.11.20   Mozilla Public License 2.0 (MPL 2.0)
+cffi                   2.1.1        MIT-0
+charset-normalizer     3.5.3        MIT
+contourpy              1.4.0        BSD-3-Clause
+cryptography           51.0.1       Apache-2.0 OR BSD-3-Clause
+cycler                 0.12.1       BSD License
+et_xmlfile             2.0.0        MIT License
+flatbuffers            26.12.11     Apache 2.0
+fonttools              4.69.1       MIT
+gast                   0.7.0        BSD License
+google-pasta           0.2.0        Apache Software License
+grpcio                 1.86.1       Apache-2.0
+h5py                   3.14.0       BSD-3-Clause
+idna                   3.22         BSD-3-Clause
+joblib                 1.6.0        BSD-3-Clause
+keras                  3.16.0       Apache License 2.0
+keyring                25.7.0       MIT
+kiwisolver             1.5.1        BSD License
+libclang               18.1.1       Apache Software License
+lxml                   6.2.1        BSD-3-Clause
+markdown-it-py         4.4.0        MIT License
+matplotlib             3.11.2       Python Software Foundation License
+mdurl                  0.1.2        MIT License
+ml_dtypes              0.7.0        Apache-2.0
+namex                  0.1.0        Apache-2.0
+narwhals               2.31.0       MIT
+numpy                  2.5.5        BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+openpyxl               3.1.5        MIT License
+opt_einsum             3.4.0        MIT
+optree                 0.20.0       Apache-2.0
+packaging              26.4         Apache-2.0 OR BSD-2-Clause
+pandas                 3.1.2        BSD-3-Clause
+pillow                 13.0.0       MIT-CMU
+protobuf               7.37.1       BSD-3-Clause
+pycparser              3.12         BSD-3-Clause
+pydantic               2.14.4       MIT
+Pygments               2.21.1       BSD-2-Clause
+pyparsing              3.3.4        MIT
+python-dateutil        4.0.0        BSD-3-Clause
+python-docx            1.2.0        MIT License
+reportlab              5.2.0        BSD License
+requests               2.34.2       Apache Software License
+rich                   15.0.0       MIT License
+scikeras               0.13.0       MIT License
+scikit-learn           1.10.0       BSD-3-Clause
+scipy                  1.18.1       BSD License
+seaborn                0.13.2       BSD License
+six                    1.17.0       MIT License
+skops                  0.16.0       MIT
+tensorflow             2.22.1       Apache Software License
+termcolor              3.4.0        MIT
+threadpoolctl          3.8.0        BSD-3-Clause
+tkinterdnd2            0.7.0        MIT License
+typing_extensions      4.16.0       PSF-2.0
+tzdata                 2026.6       Apache-2.0
+urllib3                2.8.1        MIT
+wrapt                  2.5.2        BSD-2-Clause
+xgboost                3.5.0        Apache-2.0

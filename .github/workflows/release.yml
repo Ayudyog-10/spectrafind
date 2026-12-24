@@ -57,7 +57,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirement.txt pyinstaller
       - name: Tests
-        run: python -m unittest tests.test_core tests.test_validation_module tests.test_readers tests.test_agent tests.test_mcp
+        run: python -m unittest tests.test_core tests.test_validation_module tests.test_readers tests.test_agent tests.test_mcp tests.test_help
       - name: Build (Windows)
         if: matrix.kind == 'windows'
         shell: pwsh
@@ -86,12 +86,16 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: bash packaging/build_macos.sh
+      - name: User manual (PDF)
+        if: matrix.kind == 'macos'
+        run: python -c "from core.help_content import build_pdf; build_pdf('dist/SpectraFind-User-Manual.pdf')"
       - uses: actions/upload-artifact@v4
         with:
           name: spectrafind-${{ matrix.kind }}
           path: |
             dist/SpectraFind-Setup-Windows.exe
             dist/SpectraFind-macOS.dmg
+            dist/SpectraFind-User-Manual.pdf
           if-no-files-found: error
 
   release:
@@ -112,5 +116,7 @@ jobs:
           body: |
             **Windows 10/11 (64-bit):** SpectraFind-Setup-Windows.exe
             **macOS 12+ (Apple Silicon):** SpectraFind-macOS.dmg
-            Verify downloads against SHA256SUMS.txt. New users get a 30-day trial after registering with a Gmail address.
+            **User manual:** SpectraFind-User-Manual.pdf (also built into the app: Help & manual, or F1)
+            Verify downloads against SHA256SUMS.txt. New users get a 30-day trial after registering with their e-mail address.
+            Use is subject to the end user licence agreement (EULA.txt); source code is under the proprietary LICENSE.
             SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India.
