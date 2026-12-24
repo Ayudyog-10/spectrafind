@@ -5,7 +5,7 @@ import sys
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
 ROOT = os.path.abspath(".")
-VERSION = os.environ.get("SPECTRAFIND_VERSION", "3.16.0")
+VERSION = os.environ.get("SPECTRAFIND_VERSION", "3.17.0")
 
 datas = [(os.path.join(ROOT, f), ".") for f in ("LOGO.ico", "LOGO.png", "wavelength_real.xlsx", "EULA.txt", "LICENSE", "NOTICE")]
 if os.path.exists(os.path.join(ROOT, "license_public_key.pem")):

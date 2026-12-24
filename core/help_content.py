@@ -39,8 +39,12 @@ MANUAL = [
         ("steps", [
             "Download SpectraFind-macOS.dmg and open it.",
             "Drag SpectraFind onto the Applications folder.",
-            "The first time, right-click SpectraFind in Applications and choose Open, then Open again. After that it "
-            "starts normally.",
+            "Open SpectraFind from Applications. If macOS says Apple could not verify SpectraFind is free of malware, "
+            "choose Done (not Move to Bin).",
+            "Open System Settings › Privacy & Security, scroll to Security and choose Open Anyway next to the "
+            "SpectraFind message, confirm with your password, then choose Open Anyway again. This is needed once; "
+            "after that SpectraFind starts normally. (On macOS 12–14 you can instead right-click SpectraFind and "
+            "choose Open.)",
         ]),
         ("h", "First start"),
         ("steps", [
@@ -378,7 +382,7 @@ MANUAL = [
                    ["Licence says the clock was set back", "Correct the date and time, then restart"],
                    ["Assistant: connection test fails", "Check the key and model name; for Ollama, start Ollama first"],
                    ["Windows SmartScreen blocks the installer", "More info → Run anyway"],
-                   ["macOS says the app cannot be opened", "Right-click → Open → Open (first time only)"]]),
+                   ["macOS: Apple could not verify SpectraFind", "Done, then System Settings › Privacy & Security › Open Anyway (first time only)"]]),
         ("p", "Still stuck? Help → Contact support. Copy diagnostics first and paste them in the e-mail: they contain "
               "the version and system details, no data."),
     ]),

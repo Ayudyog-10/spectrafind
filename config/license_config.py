@@ -13,7 +13,7 @@ from pathlib import Path
 from config.settings import get_asset_path
 
 PRODUCT = "SpectraFind"
-APP_VERSION = "3.16"
+APP_VERSION = "3.17"
 
 # Ownership. SpectraFind is the intellectual property and a trademark of Ayudyog Private Limited.
 OWNER = "Ayudyog Private Limited"

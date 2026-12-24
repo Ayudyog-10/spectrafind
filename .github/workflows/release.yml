@@ -1,10 +1,11 @@
 # Builds the Windows installer and the macOS disk image, and publishes them as a GitHub release.
-# Trigger: push a tag such as v3.16.0 (or run it by hand from the Actions tab for a test build without a release).
+# Trigger: push a tag such as v3.17.0 (or run it by hand from the Actions tab for a test build without a release).
 # Needs two repository variables (Settings > Secrets and variables > Actions > Variables):
 #   LICENSE_PUBLIC_KEY_PEM  contents of license_public_key.pem (public key, not secret)
 #   LICENSE_SERVER_URL      the Apps Script web app URL ending in /exec
 # Optional secrets for a signed, notarised macOS build: MACOS_CERT_P12 (base64), MACOS_CERT_PASSWORD,
-#   MACOS_SIGN_IDENTITY, APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD.
+#   MACOS_SIGN_IDENTITY, APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD. With all six, the dmg is signed with the
+#   Developer ID, notarised by Apple and stapled, so macOS opens it without the "could not verify" warning.
 name: Release
 
 on:
@@ -50,7 +51,7 @@ jobs:
           s = re.sub(r'DEFAULT_LICENSE_SERVER_URL = ".*?"', f'DEFAULT_LICENSE_SERVER_URL = "{sys.argv[1]}"', s, count=1)
           open(p, "w", encoding="utf-8").write(s)
           PY
-          v="${GITHUB_REF_NAME#v}"; [[ "$GITHUB_REF" == refs/tags/v* ]] || v="3.16.0"
+          v="${GITHUB_REF_NAME#v}"; [[ "$GITHUB_REF" == refs/tags/v* ]] || v="3.17.0"
           echo "SPECTRAFIND_VERSION=$v" >> "$GITHUB_ENV"
       - name: OpenMP runtime (macOS, for xgboost)
         if: matrix.kind == 'macos'
@@ -132,6 +133,7 @@ jobs:
           body: |
             **Windows 10/11 (64-bit):** SpectraFind-Setup-Windows.exe
             **macOS 12+ (Apple Silicon):** SpectraFind-macOS.dmg
+            **First open on macOS:** if macOS says Apple could not verify SpectraFind, choose Done, then System Settings › Privacy & Security › Open Anyway (once only).
             **User manual:** SpectraFind-User-Manual.pdf (also built into the app: Help & manual, or F1)
             Verify downloads against SHA256SUMS.txt. New users get a 30-day trial after registering with their e-mail address.
             Use is subject to the end user licence agreement (EULA.txt); source code is under the proprietary LICENSE.

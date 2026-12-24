@@ -119,7 +119,7 @@ class LicenceFlowTest(unittest.TestCase):
         self.assertEqual(rec["Status"], "TRIAL")
         self.assertEqual(rec["MachineID"], c.machine_id)            # stayed text, not a number
         self.assertFalse(str(rec["Expiry"]).startswith("DATE:"))   # text-formatted column kept as text
-        self.assertEqual(rec["AppVersion"], "3.16")
+        self.assertEqual(rec["AppVersion"], "3.17")
 
         # Offline relaunch: server unreachable, licence still valid.
         offline = self.client("machine-A", "pcA", url="http://127.0.0.1:9/exec")

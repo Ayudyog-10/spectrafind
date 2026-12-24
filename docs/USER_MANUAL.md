@@ -1,4 +1,4 @@
-# SpectraFind™ 3.16 user manual
+# SpectraFind™ 3.17 user manual
 
 SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India. The same manual is built into the application (Help).
 
@@ -29,7 +29,8 @@ SpectraFind takes you from raw spectra to a validated calibration model and rout
 
 1. Download SpectraFind-macOS.dmg and open it.
 2. Drag SpectraFind onto the Applications folder.
-3. The first time, right-click SpectraFind in Applications and choose Open, then Open again. After that it starts normally.
+3. Open SpectraFind from Applications. If macOS says Apple could not verify SpectraFind is free of malware, choose Done (not Move to Bin).
+4. Open System Settings › Privacy & Security, scroll to Security and choose Open Anyway next to the SpectraFind message, confirm with your password, then choose Open Anyway again. This is needed once; after that SpectraFind starts normally. (On macOS 12–14 you can instead right-click SpectraFind and choose Open.)
 
 **First start**
 
@@ -84,6 +85,43 @@ For a CSV or Excel table, set Header available, then the column numbers (countin
 Rows with the same sample ID are replicate scans of one sample. They are always kept together, so the test set and cross-validation never contain a scan of a sample whose other scans are in training. That gives honest error estimates. Use 0 for none.
 
 > **Tip:** Data Table and Summary Stats tabs on the right let you check the import before going on.
+
+### 1a  Data editor
+
+The Data editor tab on the Load data page shows the loaded table as a spreadsheet. Change values, leave out samples or variables, add computed reference columns, and name groups of samples and variables for model building. Every change takes effect straight away: the spectra plot is redrawn, and every page after Load data uses the edited data.
+
+**Editing and pasting**
+
+- Double-click a cell or start typing to change it. Reference and spectral cells take numbers only. A decimal comma (1,25) is accepted. Text and empty values are refused, and the cell keeps its old value.
+- Paste (Ctrl+V, or ⌘V on Mac) puts a block copied from Excel at the selected cell. Pasting never adds rows or columns: cells that fall outside the table are left out, and the status line says how many.
+- Copy (Ctrl+C or ⌘C) copies the selection at full precision. Copy with headers in the right-click menu copies the column names too. The table shows 6 significant digits.
+- Undo (Ctrl+Z or ⌘Z) and Redo (Ctrl+Y, or ⇧⌘Z on Mac) cover every change: edits, pastes, exclusions, sets, computed columns and sorting.
+
+**Excluding samples and variables**
+
+Select rows or columns (click a row number or column header, or select any cells in them), then choose Exclude samples or Exclude variables. Excluded rows and columns stay in the table, greyed out, and Include brings them back. They are left out of every model, and excluded spectra are drawn grey and dashed in the plot. Replicate scans are still grouped by sample ID in test sets and cross-validation. A saved model records which variables it uses, so it picks the same ones from new spectra.
+
+**Sample sets and variable sets**
+
+- New sample set… names the selected rows, for example calibration or test. On the Build model page, choose Sample set: test under Test set selection to use it as the test set. Other scans of a sample in the set go into the test set with it.
+- New variable set… names a wavelength region. Choose it under Variables on the Build model page, and models use only those variables (minus any excluded ones).
+- Select picks a set's rows or columns in the table. Delete removes the set, but not its data.
+
+**Computed reference columns**
+
+ƒ Computed… adds a reference column worked out from other columns, for example protein on a dry basis: [Protein] / [Dry matter] * 100. Put column names in square brackets, or use [#3] for column 3. Formulas use + - * / ^, brackets, and log (natural), log10, exp, sqrt, abs, min(a, b), max(a, b) and round(a, digits). They can use reference columns, metadata columns with numbers in them, and computed columns to their left, but not the sample ID or the spectra. The dialog lists the columns you can use and previews the first values.
+
+- Computed columns are added after the loaded columns, so the column numbers on the Load data page stay the same. Their headers start with ƒ and are tinted green.
+- Their cells cannot be typed into. They are worked out again whenever a value they use changes, and after Undo and Redo. A missing input, or a result such as the log of 0, leaves the cell empty.
+- A computed column is a reference, so models predict it too, as the next Reference number. To model only the computed value, exclude the reference columns it was made from.
+- Select a computed column and choose ƒ Computed… again to change its name or formula, or to remove it. Click one of its cells to see the formula in the status line.
+- Computed columns belong to the loaded table: loading data again starts without them. A file for validating a model that predicts a computed column needs that column worked out in it too.
+
+**Sorting and finding**
+
+Sort by orders the rows by the sample ID, a reference or another metadata column. Numbers sort by value and empty cells go last. Rows keep their loaded number in the row header, so sets are not affected. Find (Ctrl+F or ⌘F) searches every cell. Press Enter or Next for the next match.
+
+> **Important:** Changing the table rebuilds the working data from the raw values. If preprocessing was already applied, SpectraFind asks first. Apply the preprocessing again afterwards.
 
 ### 2  Preprocess
 
@@ -273,6 +311,8 @@ Other vendors (FOSS, Metrohm, Viavi, PerkinElmer, Unscrambler and others): expor
 |---|---|
 | F1 | Help for the current page |
 | Ctrl+F (⌘F on Mac) in Help | Search the manual and FAQs |
+| Ctrl+Z / Ctrl+Y (⌘Z / ⇧⌘Z) in the Data editor | Undo / redo a change to the table |
+| Ctrl+C / Ctrl+V (⌘C / ⌘V) in the Data editor | Copy the selection / paste a block from Excel |
 | Enter in the assistant | Send the message |
 
 ### Appearance
@@ -293,7 +333,7 @@ Choose Light, Dark or System at the bottom of the sidebar. System follows your c
 | Licence says the clock was set back | Correct the date and time, then restart |
 | Assistant: connection test fails | Check the key and model name; for Ollama, start Ollama first |
 | Windows SmartScreen blocks the installer | More info → Run anyway |
-| macOS says the app cannot be opened | Right-click → Open → Open (first time only) |
+| macOS: Apple could not verify SpectraFind | Done, then System Settings › Privacy & Security › Open Anyway (first time only) |
 
 Still stuck? Help → Contact support. Copy diagnostics first and paste them in the e-mail: they contain the version and system details, no data.
 
@@ -314,6 +354,12 @@ No. Any spectral or multivariate data works: NIR, MIR/FTIR, Raman, UV-Vis, fluor
 
 **Do my spectra leave my computer?**  
 No. Licensing sends only your registration details and computer identifiers. The AI assistant sends summaries, never the spectra.
+
+**How do I remove an outlier or a bad wavelength region without deleting it?**  
+Use the Data editor tab on the Load data page. Select the rows or columns and choose Exclude samples or Exclude variables. They stay in the table, greyed out, and models leave them out. Include, or Undo, brings them back.
+
+**Can I model a value worked out from my reference columns, such as a dry-basis result?**  
+Yes. In the Data editor choose ƒ Computed… and write a formula such as [Protein] / [Dry matter] * 100. The new column is a reference, so models predict it. Exclude the original columns if you want only the computed one.
 
 **Why should I set a Sample ID column?**  
 Replicate scans of one sample are nearly identical. If one replicate is in training and another in the test set, the error looks better than it really is. With sample IDs SpectraFind keeps replicates together.
