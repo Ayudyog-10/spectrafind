@@ -10,6 +10,14 @@ if "--mcp" in sys.argv:
     _mcp_main(sys.argv[1:])
     sys.exit(0)
 
+# Self-check (release workflow): load every library and run a tiny model with each, then exit.
+if "--selfcheck" in sys.argv:
+    os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+    import matplotlib
+    matplotlib.use("Agg")
+    from core.selfcheck import main as _selfcheck
+    sys.exit(_selfcheck(sys.argv))
+
 # 1. Suppress TensorFlow internal C++ logging
 os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3' 
