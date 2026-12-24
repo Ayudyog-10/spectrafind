@@ -124,17 +124,35 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Hold back the macOS build until it is signed and notarised by Apple
+        env:
+          HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+        run: |
+          if [ "$HAS_CERT" != "true" ]; then
+            rm -f out/SpectraFind-macOS.dmg
+            echo "macOS dmg not signed: held back from the release (still available as a workflow artifact)"
+          fi
+          ls -l out
       - name: Checksums
         run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Release notes
+        run: |
+          {
+            echo "**Windows 10/11 (64-bit):** SpectraFind-Setup-Windows.exe"
+            if [ -f out/SpectraFind-macOS.dmg ]; then
+              echo "**macOS 12+ (Apple Silicon):** SpectraFind-macOS.dmg (signed and notarised by Apple)"
+            else
+              echo "**macOS:** coming soon, once the build is verified by Apple."
+            fi
+            echo "**User manual:** SpectraFind-User-Manual.pdf (also built into the app: Help & manual, or F1)"
+            echo ""
+            echo "Verify downloads against SHA256SUMS.txt. New users get a 30-day trial after registering with their e-mail address."
+            echo "Use is subject to the end user licence agreement (EULA.txt); source code is under the proprietary LICENSE."
+            echo "SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India."
+          } > notes.md
+          cat notes.md
       - uses: softprops/action-gh-release@v2
         with:
           name: SpectraFind ${{ github.ref_name }}
           files: out/*
-          body: |
-            **Windows 10/11 (64-bit):** SpectraFind-Setup-Windows.exe
-            **macOS 12+ (Apple Silicon):** SpectraFind-macOS.dmg
-            **First open on macOS:** if macOS says Apple could not verify SpectraFind, choose Done, then System Settings › Privacy & Security › Open Anyway (once only).
-            **User manual:** SpectraFind-User-Manual.pdf (also built into the app: Help & manual, or F1)
-            Verify downloads against SHA256SUMS.txt. New users get a 30-day trial after registering with their e-mail address.
-            Use is subject to the end user licence agreement (EULA.txt); source code is under the proprietary LICENSE.
-            SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India.
+          body_path: notes.md
