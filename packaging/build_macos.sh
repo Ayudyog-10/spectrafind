@@ -8,13 +8,18 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="${SPECTRAFIND_VERSION:-3.16.0}"
 
-# icon: LOGO.png -> SpectraFind.icns
-ICONSET=$(mktemp -d)/SpectraFind.iconset; mkdir -p "$ICONSET"
-for s in 16 32 128 256 512; do
-  sips -z $s $s LOGO.png --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
-  sips -z $((s*2)) $((s*2)) LOGO.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
-done
-iconutil -c icns "$ICONSET" -o packaging/macos/SpectraFind.icns
+# icon: LOGO.png -> SpectraFind.icns, with Pillow (iconutil on newer macOS rejects some icon sets)
+mkdir -p packaging/macos
+python - <<'PY' || echo "warning: icon not generated; the app will use the default icon"
+from PIL import Image
+img = Image.open("LOGO.png").convert("RGBA")
+side = max(img.size)
+square = Image.new("RGBA", (side, side), (255, 255, 255, 0))
+square.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+square.resize((1024, 1024), Image.LANCZOS).save(
+    "packaging/macos/SpectraFind.icns", sizes=[(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)])
+print("icon: packaging/macos/SpectraFind.icns")
+PY
 
 SPECTRAFIND_VERSION="$VERSION" pyinstaller --noconfirm --clean packaging/spectrafind.spec
 APP=dist/SpectraFind.app
