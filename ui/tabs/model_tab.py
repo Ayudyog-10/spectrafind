@@ -43,6 +43,8 @@ from core import model_store
 from core.diagnostics import OutlierModel
 
 SPLIT_METHODS = {"Random (by sample)": "random", "Kennard-Stone (by sample)": "kennard_stone"}
+SET_PREFIX = "Sample set: "             # test set = a sample set made in the Data editor
+ALL_VARIABLES = "All included variables"
 
 
 class ModelTabMixin:
@@ -342,11 +344,24 @@ class ModelTabMixin:
         tk.Label(button_frame, text="🧪 Test set selection:", font=("Arial", 11, "bold"),
                 bg="#e6e6e6", fg="#6f42c1").grid(row=6, column=0, sticky="w", padx=5, pady=5)
         self.split_method_var = tk.StringVar(value="Random (by sample)")
-        ttk.Combobox(button_frame, textvariable=self.split_method_var, values=list(SPLIT_METHODS),
-                     state="readonly", width=24).grid(row=6, column=1, padx=5, pady=5)
+        split_box = ttk.Combobox(button_frame, textvariable=self.split_method_var, values=list(SPLIT_METHODS),
+                                 state="readonly", width=24)
+        split_box.configure(postcommand=lambda: split_box.configure(values=self._split_choices()))
+        split_box.grid(row=6, column=1, padx=5, pady=5)
         tk.Label(button_frame, text="Replicate scans of one sample always stay on the same side of the split\n"
-                 "and in the same cross-validation fold (set a Sample ID column on the Load Data tab).",
+                 "and in the same cross-validation fold (set a Sample ID column on the Load Data tab).\n"
+                 "Sample sets made in the Data editor can be chosen as the test set.",
                  font=("Arial", 9), bg="#e6e6e6", fg="#555", justify="left").grid(row=7, column=0, columnspan=2, sticky="w", padx=5)
+
+        # Variables: all included ones, or a variable set made in the Data editor (Load data page)
+        tk.Label(button_frame, text="Variables:", font=("Arial", 11, "bold"),
+                 bg="#e6e6e6", fg="#6f42c1").grid(row=8, column=0, sticky="w", padx=5, pady=5)
+        self.variable_set_var = tk.StringVar(value=ALL_VARIABLES)
+        var_box = ttk.Combobox(button_frame, textvariable=self.variable_set_var, values=[ALL_VARIABLES],
+                               state="readonly", width=24)
+        var_box.configure(postcommand=lambda: var_box.configure(values=self._variable_choices()))
+        var_box.bind("<<ComboboxSelected>>", lambda e: self._choose_variable_set())
+        var_box.grid(row=8, column=1, padx=5, pady=5)
 
         # 🎨 Stylish Buttons
         def create_stylish_button(text, command, row, column, icon, color, hover_color):
@@ -379,7 +394,54 @@ class ModelTabMixin:
 
     def _split_method(self):
         var = getattr(self, "split_method_var", None)
+        if var is not None and var.get().startswith(SET_PREFIX):
+            return var.get()
         return SPLIT_METHODS.get(var.get(), "random") if var is not None else "random"
+
+    def _split_choices(self):
+        names = self.editor_sample_set_names() if hasattr(self, "editor_sample_set_names") else []
+        choices = list(SPLIT_METHODS) + [SET_PREFIX + n for n in names]
+        if self.split_method_var.get() not in choices:
+            self.split_method_var.set("Random (by sample)")
+        return choices
+
+    def _variable_choices(self):
+        names = self.editor_variable_set_names() if hasattr(self, "editor_variable_set_names") else []
+        in_use = self.editor_variable_set_in_use() if hasattr(self, "editor_variable_set_in_use") else None
+        self.variable_set_var.set(in_use or ALL_VARIABLES)
+        return [ALL_VARIABLES] + names
+
+    def _choose_variable_set(self):
+        """Model on a variable set from the Data editor: the working data is rebuilt with those variables only."""
+        choice = self.variable_set_var.get()
+        name = None if choice == ALL_VARIABLES else choice
+        if not hasattr(self, "editor_use_variable_set") or not self.editor_use_variable_set(name):
+            in_use = self.editor_variable_set_in_use() if hasattr(self, "editor_variable_set_in_use") else None
+            self.variable_set_var.set(in_use or ALL_VARIABLES)
+            if getattr(self, "data_editor", None) is None:
+                messagebox.showinfo("Variables", "Variable sets are made in the Data editor on the Load data page. "
+                                    "Load data first.")
+            return
+        n = self.input_data.shape[1] if self.input_data is not None else 0
+        messagebox.showinfo("Variables", f"Models now use {n} variable(s): {choice}.\n\nThe working data was rebuilt "
+                            "from the raw values; apply any preprocessing again before building the model.")
+
+    def _set_split(self, name, X, groups):
+        """(train, test) row indices with a Data editor sample set as the test set. Replicates of a sample in the
+        set go with it, so no sample is on both sides."""
+        from core.data_editor import EditError
+        try:
+            mask = self.editor_test_mask(name, len(X))
+        except (EditError, AttributeError) as e:
+            raise ValueError(str(e) or "Sample sets need the Data editor.")
+        test_groups = set(groups[mask].tolist())
+        te_mask = np.isin(groups, list(test_groups))
+        te, tr = np.where(te_mask)[0], np.where(~te_mask)[0]
+        if len(te) == 0:
+            raise ValueError(f"No included sample is in the set \u201c{name}\u201d.")
+        if len(tr) < 2:
+            raise ValueError(f"The set \u201c{name}\u201d leaves fewer than 2 samples to calibrate on.")
+        return tr, te
 
     def _split_for(self, key, X, y, test_size=0.2, fallback="reference"):
         """Calibration/test split that keeps replicate scans of one sample together.
@@ -398,7 +460,11 @@ class ModelTabMixin:
         else:
             groups, basis = va.make_groups(ids, y)
         method = self._split_method()
-        tr, te = va.split(X, groups, float(test_size), method)
+        if method.startswith(SET_PREFIX):
+            tr, te = self._set_split(method[len(SET_PREFIX):], X, groups)
+            basis += f"; test set: Data editor sample set \u201c{method[len(SET_PREFIX):]}\u201d"
+        else:
+            tr, te = va.split(X, groups, float(test_size), method)
         folds = va.group_cv(groups[tr], 5)
         if not hasattr(self, "_splits"):
             self._splits = {}
