@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download SpectraFind™ | Ayudyog Private Limited</title>
-<meta name="description" content="SpectraFind: chemometrics and calibration software for NIR and other spectra, with ICH Q2(R2) validation and an AI assistant. Free 30-day trial for Windows and macOS.">
+<meta name="description" content="SpectraFind: chemometrics and calibration software for NIR and other spectra, with ICH Q2(R2) validation and an AI assistant. Free 30-day trial for Windows; macOS coming soon.">
 <link rel="icon" href="logo.png">
 <style>
   :root {
@@ -86,7 +86,7 @@
         <a id="primary-dl" class="btn primary" href="#download" aria-disabled="true">Looking for the latest version…</a>
         <a class="btn secondary" href="#download">All downloads</a>
       </div>
-      <p class="small" id="primary-meta">Free 30-day trial. Windows 10/11 and macOS 12+ (Apple Silicon).</p>
+      <p class="small" id="primary-meta">Free 30-day trial. Windows 10/11. macOS version coming soon.</p>
     </div>
     <div class="panel">
       <h3>What you get</h3>
@@ -112,8 +112,8 @@
       <div class="card dl">
         <h3>macOS</h3>
         <p>macOS 12 Monterey or later on Apple Silicon (M1 and newer). Disk image: drag SpectraFind to Applications.</p>
-        <div><a id="dl-mac" class="btn primary" href="#" aria-disabled="true">Download for macOS</a></div>
-        <div class="meta" id="meta-mac">Not published yet.</div>
+        <div><a id="dl-mac" class="btn primary" href="#" aria-disabled="true">macOS version coming soon</a></div>
+        <div class="meta" id="meta-mac">We are completing Apple's verification so SpectraFind opens without warnings. The macOS version will be released soon.</div>
       </div>
     </div>
     <p class="small" style="margin-top:14px">Checksums: <a id="sums" href="#">SHA256SUMS.txt</a> ·
@@ -148,9 +148,7 @@
       <div class="card">
         <h3>macOS</h3>
         <ol class="steps">
-          <li>Open <code>SpectraFind-macOS.dmg</code> and drag SpectraFind to Applications.</li>
-          <li>Open SpectraFind. If macOS says <i>Apple could not verify “SpectraFind”</i>, choose <b>Done</b>.</li>
-          <li>Open System Settings › Privacy &amp; Security, choose <b>Open Anyway</b> next to the SpectraFind message, and confirm. Needed once only.</li>
+          <li>The macOS version will be released soon, verified by Apple. Open the disk image and drag SpectraFind to Applications.</li>
         </ol>
       </div>
     </div>
@@ -192,6 +190,8 @@
     if (el.innerHTML.indexOf("__CONTACT" + "_EMAIL__") >= 0) el.remove();
   });
 
+  // Set to true once the macOS build is signed and notarised by Apple: the page then offers the dmg again.
+  var MAC_AVAILABLE = false;
   var ua = navigator.userAgent, isMac = /Macintosh|Mac OS X/.test(ua), isWin = /Windows/.test(ua);
   function size(b) { return (b / 1048576).toFixed(0) + " MB"; }
   function enable(a, href) { a.href = href; a.removeAttribute("aria-disabled"); }
@@ -200,14 +200,17 @@
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (rel) {
       var find = function (name) { return (rel.assets || []).filter(function (a) { return a.name === name; })[0]; };
-      var win = find("SpectraFind-Setup-Windows.exe"), mac = find("SpectraFind-macOS.dmg");
+      var win = find("SpectraFind-Setup-Windows.exe"), mac = MAC_AVAILABLE ? find("SpectraFind-macOS.dmg") : null;
       var v = rel.tag_name.replace(/^v/, "");
       $("ver").textContent = v;
       $("date").textContent = new Date(rel.published_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
       if (win) { enable($("dl-win"), win.browser_download_url); $("meta-win").textContent = "Version " + v + " · " + size(win.size); }
       if (mac) { enable($("dl-mac"), mac.browser_download_url); $("meta-mac").textContent = "Version " + v + " · " + size(mac.size); }
       var p = $("primary-dl"), pick = isMac ? mac : isWin ? win : null;
-      if (pick) {
+      if (isMac && !MAC_AVAILABLE) {
+        p.textContent = "macOS version coming soon";
+        $("primary-meta").textContent = "The Windows version " + v + " is available below. The macOS version will be released soon.";
+      } else if (pick) {
         enable(p, pick.browser_download_url);
         p.textContent = "Download for " + (isMac ? "macOS" : "Windows");
         $("primary-meta").textContent = "Version " + v + " · " + size(pick.size) + " · free 30-day trial";
