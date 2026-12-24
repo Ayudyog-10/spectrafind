@@ -23,7 +23,7 @@ jobs:
         include:
           - os: windows-latest
             kind: windows
-          - os: macos-14
+          - os: macos-15        # Apple Silicon; macos-14 runners are retired
             kind: macos
     runs-on: ${{ matrix.os }}
     env:
