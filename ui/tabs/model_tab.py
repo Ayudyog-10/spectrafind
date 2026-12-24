@@ -27,7 +27,6 @@ from sklearn.svm import SVR
 from sklearn.multioutput import MultiOutputRegressor
 from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
-from fpdf import FPDF
 from docx import Document
 from docx.shared import Inches
 from docx.oxml.ns import qn

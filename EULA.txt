@@ -1,0 +1,90 @@
+SPECTRAFIND(TM) END USER LICENCE AGREEMENT
+Version 3.16, December 2026
+
+IMPORTANT - READ CAREFULLY. This End User Licence Agreement ("Agreement") is between you (the individual who
+installs or uses the software, and the organisation you act for, together "You") and Ayudyog Private Limited,
+Kolkata, West Bengal, India ("Licensor"). By installing, starting or using SpectraFind (the "Software") You
+accept this Agreement. If You do not accept it, do not install or use the Software.
+
+1. LICENCE GRANT
+1.1 Trial. After registration with a valid e-mail address, the Licensor grants You a free, non-exclusive,
+    non-transferable licence to use the Software on one computer for 30 days, for evaluation.
+1.2 Paid licence. On payment of the applicable fee, the Licensor grants You a non-exclusive, non-transferable
+    licence to use the Software on one computer for the period You paid for.
+1.3 Each licence is tied to one computer. Moving it to another computer requires the Licensor's agreement.
+1.4 The Software is licensed, not sold.
+
+2. RESTRICTIONS
+You may not, and may not allow anyone else to:
+(a) copy the Software except for one backup copy of the installer;
+(b) sell, rent, lend, sublicense, distribute or host the Software, or offer it as a service to third parties;
+(c) reverse-engineer, decompile, disassemble or try to extract source code, algorithms, model formats or
+    licence keys from the Software, except to the extent applicable law expressly allows despite this term;
+(d) modify the Software or create derivative works of it;
+(e) remove, disable or work around the licence check, trial period, digital signatures, audit trail, protocol
+    lock or any other protection or record-keeping measure;
+(f) use the Software or its outputs to build, train or benchmark a competing product, or as training data for
+    any artificial-intelligence system;
+(g) remove or alter any copyright, trademark or licence notice, or use the SpectraFind name or logo except
+    to refer truthfully to the Software.
+
+3. YOUR DATA AND RESULTS
+3.1 Your spectra, reference values, models, reports and results ("Your Data") belong to You. The Licensor
+    does not receive Your Data, except as described in section 4.
+3.2 Model files (.sfmodel), validation protocols and reports produced by the Software may be used by You
+    within Your organisation without further fee while Your licence is valid.
+
+4. LICENCE DATA AND PRIVACY
+4.1 To issue, renew and enforce licences, the Software sends the Licensor: Your name, organisation and
+    e-mail address; a one-way hash of the computer's identifier; the computer's name, local and public IP
+    address; the Software version; and the dates of activation and licence check-ins.
+4.2 This data is stored in the Licensor's licence register, is used only to manage licences and payments,
+    and is not sold. You can ask for it to be corrected or deleted using the contact address under Help in
+    the Software; deletion ends the licence.
+4.3 Payments are processed by Razorpay under Razorpay's own terms. The Licensor does not receive Your card
+    or bank details.
+4.4 AI assistant. If You connect the optional AI assistant to an AI provider of Your choice, the Software
+    sends that provider Your instructions and summaries of Your data (never the spectra themselves). That is
+    governed by Your agreement with that provider. Your API key is stored in Your computer's own keychain.
+    The Licensor is not responsible for any AI provider.
+
+5. REGULATED USE
+5.1 The Software provides tools for calibration, validation (including ICH Q2(R2)) and audit trails that can
+    support use in regulated environments (for example GMP, 21 CFR Part 11 or EU GMP Annex 11).
+5.2 You remain responsible for qualifying the Software in Your environment, validating each model for its
+    intended use, reviewing results, and the decisions You make with them. Outputs are not a substitute for
+    qualified professional judgement.
+
+6. HARDWARE
+Where the Software controls or reads instruments and other hardware, You are responsible for operating that
+hardware safely. The Licensor is not liable for damage to, or loss of calibration of, any hardware.
+
+7. OWNERSHIP AND TRADEMARKS
+The Software, including its code, algorithms, user interface, manual, report layouts and documentation, is
+the intellectual property of the Licensor, protected by copyright and trade-secret law. SpectraFind is a
+trademark of Ayudyog Private Limited. This Agreement transfers no ownership and no right to use the
+Licensor's names or marks. Feedback You give may be used by the Licensor without restriction or payment.
+
+8. UPDATES AND SUPPORT
+The Licensor may provide updates. Support is provided as described when You buy a licence.
+
+9. WARRANTY DISCLAIMER
+EXCEPT AS EXPRESSLY STATED IN A SIGNED AGREEMENT, THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE,
+ACCURACY OR NON-INFRINGEMENT.
+
+10. LIMITATION OF LIABILITY
+TO THE FULLEST EXTENT ALLOWED BY LAW: (a) THE LICENSOR IS NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL,
+CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOSS OF DATA, PROFITS, PRODUCTION OR BUSINESS; AND (b) THE
+LICENSOR'S TOTAL LIABILITY IS LIMITED TO THE LICENCE FEES YOU PAID IN THE 12 MONTHS BEFORE THE CLAIM.
+
+11. TERM AND TERMINATION
+This Agreement lasts until Your licence expires or is ended. The Licensor may end it at once if You breach
+it; the Licensor may also block a licence that is used in breach of it. When it ends You must stop using the
+Software and delete all copies. Sections 2, 3, 7, 9, 10 and 12 survive.
+
+12. GOVERNING LAW
+This Agreement is governed by the laws of India. The courts at Kolkata, West Bengal have exclusive
+jurisdiction.
+
+Ayudyog Private Limited, Kolkata, India. SpectraFind(TM) is a trademark of Ayudyog Private Limited.

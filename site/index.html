@@ -117,7 +117,9 @@
       </div>
     </div>
     <p class="small" style="margin-top:14px">Checksums: <a id="sums" href="#">SHA256SUMS.txt</a> ·
-      <a id="all-releases" href="#">All releases and release notes</a></p>
+      <a id="all-releases" href="#">All releases and release notes</a> ·
+      User manual: <a id="manual-pdf" href="#">PDF</a> / <a id="manual-web" href="#">read online</a> ·
+      <a id="eula" href="#">Licence agreement</a></p>
   </section>
 
   <section id="features">
@@ -183,6 +185,9 @@
   $("repo-link").href = base;
   $("all-releases").href = base + "/releases";
   $("sums").href = base + "/releases/latest/download/SHA256SUMS.txt";
+  $("manual-pdf").href = base + "/releases/latest/download/SpectraFind-User-Manual.pdf";
+  $("manual-web").href = base + "/blob/main/docs/USER_MANUAL.md";
+  $("eula").href = base + "/blob/main/EULA.txt";
   document.querySelectorAll("[data-contact]").forEach(function (el) {
     if (el.innerHTML.indexOf("__CONTACT" + "_EMAIL__") >= 0) el.remove();
   });

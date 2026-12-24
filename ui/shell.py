@@ -26,7 +26,7 @@ class ShellMixin:
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
         brand = tk.Frame(side, bg=T.SURFACE)
-        brand.pack(fill="x", padx=20, pady=(20, 18))
+        brand.pack(fill="x", padx=20, pady=(16, 8))
         bar = tk.Canvas(brand, width=44, height=4, bg=T.SURFACE, highlightthickness=0)
         bar.pack(anchor="w")
         seg = 44 / len(T.SPECTRUM)
@@ -42,7 +42,7 @@ class ShellMixin:
         self.licence_card = tk.Frame(side, bg=T.RAISED, highlightthickness=1, highlightbackground=T.LINE)
         tk.Label(side, text=f"SpectraFind™ is a trademark of\n{OWNER}, Kolkata, India.\n{COPYRIGHT.replace(' All rights reserved.', '')}",
                  bg=T.SURFACE, fg=T.MUTE, font=T.font(7), justify="left", anchor="w").pack(fill="x", side="bottom", padx=16, pady=(0, 12))
-        self.licence_card.pack(fill="x", side="bottom", padx=14, pady=(14, 8))
+        self.licence_card.pack(fill="x", side="bottom", padx=14, pady=(8, 6))
         self._licence_labels = [tk.Label(self.licence_card, bg=T.RAISED, fg=f, font=T.font(s, w), anchor="w", justify="left")
                                 for f, s, w in ((T.INK, 9, "bold"), (T.MUTE, 9, "normal"), (T.MUTE, 8, "normal"))]
         for lb in self._licence_labels:
@@ -52,7 +52,7 @@ class ShellMixin:
 
         # appearance: Light / Dark / System
         ap = tk.Frame(side, bg=T.SURFACE)
-        ap.pack(fill="x", side="bottom", padx=14, pady=(10, 0))
+        ap.pack(fill="x", side="bottom", padx=14, pady=(6, 0))
         tk.Label(ap, text="APPEARANCE", bg=T.SURFACE, fg=T.MUTE, font=T.font(7, "bold")).pack(anchor="w", pady=(0, 4))
         seg = tk.Frame(ap, bg=T.RAISED, highlightthickness=1, highlightbackground=T.LINE)
         seg.pack(fill="x")
@@ -84,6 +84,8 @@ class ShellMixin:
         self.page_sub.grid(row=2, column=0, columnspan=2, sticky="w", pady=(2, 0))
         steps = tk.Frame(head, bg=T.BG)
         steps.grid(row=0, column=1, rowspan=2, sticky="e")
+        self.help_btn = T.FlatButton(steps, text="?  Help", kind="secondary", command=lambda: self.open_context_help())
+        self.help_btn.pack(side="left", padx=(0, 8))
         self.back_btn = T.FlatButton(steps, text="← Back", kind="secondary", command=lambda: self._step(-1))
         self.back_btn.pack(side="left", padx=(0, 8))
         self.next_btn = T.FlatButton(steps, text="Next →", kind="primary", command=lambda: self._step(1))
@@ -99,7 +101,7 @@ class ShellMixin:
     # ------------------------------------------------------------------ pages
     def add_section(self, text, before=None):
         lb = tk.Label(self.nav, text=text.upper(), bg=T.SURFACE, fg=T.MUTE, font=T.font(8, "bold"), anchor="w")
-        lb.pack(fill="x", padx=10, pady=(14, 4), **({"before": before} if before is not None else {}))
+        lb.pack(fill="x", padx=10, pady=(10, 2), **({"before": before} if before is not None else {}))
         return lb
 
     def add_page(self, title, subtitle, step=None, nav_label=None, nav_before=None, eyebrow=None):
@@ -113,7 +115,7 @@ class ShellMixin:
         row = tk.Frame(self.nav, bg=T.SURFACE, highlightthickness=1, highlightbackground=T.SURFACE, cursor="hand2")
         row.pack(fill="x", pady=1, **({"before": nav_before} if nav_before is not None else {}))
         badge = tk.Canvas(row, width=22, height=22, bg=T.SURFACE, highlightthickness=0)
-        badge.pack(side="left", padx=(8, 8), pady=6)
+        badge.pack(side="left", padx=(8, 8), pady=3)
         lbl = tk.Label(row, text=nav_label or title, bg=T.SURFACE, fg=T.MUTE, font=T.font(10), anchor="w")
         lbl.pack(side="left", fill="x", expand=True)
         info.update(row=row, badge=badge, label=lbl)

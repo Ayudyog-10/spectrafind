@@ -5,8 +5,12 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.20-FF6F00?logo=tensorflow&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7-F7931E?logo=scikitlearn&logoColor=white)
-![License](https://img.shields.io/badge/License-Proprietary-red)
+![License](https://img.shields.io/badge/License-Proprietary%20%C2%B7%20not%20open%20source-red)
 ![Version](https://img.shields.io/badge/Version-3.16-blue)
+
+> **Proprietary software.** © 2026 Ayudyog Private Limited. The source is published for transparency only and is
+> not licensed for copying, building, modification or redistribution. See [LICENSE](LICENSE).
+> **Download SpectraFind:** https://ayudyog-10.github.io/spectrafind/ · **User manual:** [docs/USER_MANUAL.md](docs/USER_MANUAL.md)
 
 ---
 
@@ -28,6 +32,7 @@
 - ✅ **AI assistant (bring your own key)** — drop data (files, folders, ZIPs, Google Drive link); Claude, ChatGPT, Gemini, DeepSeek, Groq, OpenRouter or offline Ollama plans the analysis and calls SpectraFind's own functions (typed, validated inputs); every step that changes anything needs a named person's approval; hash-chained audit trail; the model never receives spectra; keys in the OS keychain
 - ✅ **Claude Desktop (MCP)** — optional local MCP server (`SpectraFind --mcp`): Claude Desktop drives SpectraFind with the same validated tools; licence-gated, folder allow-list, audit trail. See [docs/MCP.md](docs/MCP.md)
 - ✅ **Light, dark or system appearance** — switch in the sidebar
+- ✅ **Built-in help** — searchable user manual, FAQs, F1 context help on every page, support e-mail with diagnostics, update check, manual as PDF
 - ✅ **Corporate PDF reports** — cover block, document ID, page X of Y, Ayudyog trademark footer, signature table
 - 📈 **Data Visualization** — Q², R²pred, LOO cross-validation score plots with PDF report export
 - 🌈 **Linear Graph** — Custom linear plotting tools
@@ -42,6 +47,10 @@
 ---
 
 ## 🚀 Getting Started
+
+> **Users:** download the installer from the [download page](https://ayudyog-10.github.io/spectrafind/). The
+> instructions below are for Ayudyog developers and licensed customers with written permission to build from
+> source (see [LICENSE](LICENSE)).
 
 ### Prerequisites
 
@@ -221,7 +230,7 @@ Custom linear plotting tools for visualizing relationships between variables.
 
 The application includes a built-in login system:
 
-- **Licence registration** with a Gmail code; works offline after activation (docs/LICENSING.md)
+- **Licence registration** with an e-mail code; works offline after activation (docs/LICENSING.md)
 - **Encrypted credential storage** using `cryptography.fernet`
 - **Device fingerprinting** (hostname, MAC address) for license management
 - **Session persistence** with auto-login support
@@ -320,19 +329,23 @@ All mixins share state through `self.*` attributes on the single `CalibrationApp
 
 ---
 
-## 🤝 Contributing
+## 🤝 Contributions
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes (`git commit -m 'Add my feature'`)
-4. Push to the branch (`git push origin feature/my-feature`)
-5. Open a Pull Request
+This repository does not accept pull requests. To report a problem or suggest an improvement, use **Help → Contact
+support** in the application. Anything you send may be used by Ayudyog Private Limited without restriction (LICENSE §4).
 
 ---
 
-## 📄 License
+## 📄 Licence and intellectual property
 
-SpectraFind™ is proprietary software and the intellectual property of **Ayudyog Private Limited**, Kolkata, India. SpectraFind™ is a trademark of Ayudyog Private Limited. © 2026 Ayudyog Private Limited. All rights reserved.
+SpectraFind™ is proprietary software and the intellectual property of **Ayudyog Private Limited**, Kolkata, India.
+SpectraFind™ is a trademark of Ayudyog Private Limited. © 2026 Ayudyog Private Limited. All rights reserved.
+
+* **Source code** ([LICENSE](LICENSE)): visible for evaluation, security review and audit only. It is **not
+  open source**: no copying, building, modifying, redistributing, use in other products or use as AI training data
+  without written permission.
+* **Installed application** ([EULA.txt](EULA.txt)): the end user licence agreement accepted at installation.
+* **Third-party components** ([NOTICE](NOTICE)): open-source libraries used under their own licences.
 
 ---
 

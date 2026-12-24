@@ -7,7 +7,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 ROOT = os.path.abspath(".")
 VERSION = os.environ.get("SPECTRAFIND_VERSION", "3.16.0")
 
-datas = [(os.path.join(ROOT, f), ".") for f in ("LOGO.ico", "LOGO.png", "wavelength_real.xlsx")]
+datas = [(os.path.join(ROOT, f), ".") for f in ("LOGO.ico", "LOGO.png", "wavelength_real.xlsx", "EULA.txt", "LICENSE", "NOTICE")]
 if os.path.exists(os.path.join(ROOT, "license_public_key.pem")):
     datas.append((os.path.join(ROOT, "license_public_key.pem"), "."))
 datas += collect_data_files("xgboost") + collect_data_files("tkinterdnd2") + collect_data_files("skops") + collect_data_files("reportlab")

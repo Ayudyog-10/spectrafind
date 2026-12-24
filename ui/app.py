@@ -28,6 +28,7 @@ from core import validation as va
 # Import all tab mixins
 from ui.styles import StylesMixin
 from ui.assistant import AssistantMixin
+from ui.help import HelpMixin
 from ui.tabs.load_data_tab import LoadDataTabMixin
 from ui.tabs.preprocessing_tab import PreprocessingTabMixin
 from ui.tabs.classification_tab import ClassificationTabMixin
@@ -49,6 +50,7 @@ class CalibrationApp(
     StylesMixin,
     ShellMixin,
     AssistantMixin,
+    HelpMixin,
     LoadDataTabMixin,
     PreprocessingTabMixin,
     ClassificationTabMixin,
@@ -157,6 +159,13 @@ class CalibrationApp(
             nav_label="AI assistant", nav_before=workflow_label, eyebrow="AI ASSISTANT")
         self.create_assistant_tab()
         anchor.pack_configure(pady=(6, 4))
+
+        self.add_section("Help")
+        self.tab_help = self.add_page(
+            "Help & manual", "The user manual, frequently asked questions and support. Press F1 on any page for its help.",
+            nav_label="Help & manual", eyebrow="HELP")
+        self.create_help_tab()
+        self.root.after(8000, lambda: self.help_check_updates(silent=True))
 
         # Initialize data-related variables
         self.initialize_data_variables()

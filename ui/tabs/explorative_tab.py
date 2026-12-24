@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA, NMF
 from sklearn.preprocessing import StandardScaler
-from factor_analyzer import FactorAnalyzer
+from sklearn.decomposition import FactorAnalysis
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
@@ -509,7 +509,7 @@ class ExplorativeTabMixin:
     def run_rotated_pca(self):
         try:
             n_components = int(self.n_components_entry.get())
-            rotation = self.rotation_type.get()
+            rotation = getattr(self, "rotation_type", None).get() if hasattr(self, "rotation_type") else "varimax"
             data = self.preprocess_data(self.input_data)
             
             rotated_components = self.perform_rotated_pca(data, n_components, rotation)
@@ -557,7 +557,8 @@ class ExplorativeTabMixin:
 
     def perform_rotated_pca(self, data, n_components=2, rotation="varimax"):
         try:
-            fa = FactorAnalyzer(n_factors=n_components, rotation=rotation)
+            # scikit-learn (BSD) factor analysis; rotation: "varimax" or "quartimax"
+            fa = FactorAnalysis(n_components=n_components, rotation=rotation if rotation in ("varimax", "quartimax") else "varimax")
             fa.fit(data)
             rotated_components = fa.transform(data)
             return pd.DataFrame(rotated_components)

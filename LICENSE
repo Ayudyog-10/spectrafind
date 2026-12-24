@@ -1,11 +1,82 @@
-SpectraFind(TM)
-Copyright (c) 2026 Ayudyog Private Limited, Kolkata, India. All rights reserved.
+SPECTRAFIND(TM) PROPRIETARY SOURCE-AVAILABLE LICENCE
+Version 2.0, December 2026
 
-SpectraFind is a trademark of Ayudyog Private Limited.
+Copyright (c) 2026 Ayudyog Private Limited, Kolkata, West Bengal, India. All rights reserved.
 
-This source code is published for transparency and evaluation. It is NOT open-source software.
-No licence is granted to copy, modify, distribute, sublicense or sell this software or any part of it,
-or to use the SpectraFind name or logo, without the prior written permission of Ayudyog Private Limited.
-Use of the compiled software is governed by the SpectraFind licence agreement shown at installation.
+SpectraFind and the SpectraFind logo are trademarks of Ayudyog Private Limited.
 
-Contact: Ayudyog Private Limited, Kolkata, India.
+THIS IS NOT OPEN-SOURCE SOFTWARE. The source code in this repository is made visible so that customers,
+auditors and regulators can inspect how SpectraFind works. Seeing the code does not give you any right to use
+it. Read this licence before you download, copy or use anything in this repository.
+
+1. DEFINITIONS
+   "Licensor" means Ayudyog Private Limited, Kolkata, India, and its successors.
+   "Software" means everything in this repository and in any release built from it: source code, object code,
+   installers, algorithms, models, model formats, user interface designs, icons, logos, documentation,
+   report layouts, manuals, test data and any later versions of them.
+   "You" means the person or organisation that obtains access to the Software.
+
+2. WHAT YOU MAY DO
+   2.1 Inspection. You may view and read the source code for the sole purposes of (a) evaluating whether to
+       buy a licence for SpectraFind, (b) security review, or (c) computer-system validation, audit or
+       regulatory inspection of a SpectraFind installation that you hold a valid licence for.
+   2.2 GitHub. Where this repository is hosted on GitHub, you may use GitHub's own functions (viewing and
+       forking within GitHub) only to the extent GitHub's Terms of Service require. That does not give you
+       any further right under this licence.
+   2.3 Installed software. Use of the compiled SpectraFind application is governed only by the SpectraFind
+       End User Licence Agreement (EULA.txt), which you accept when you install or first start it.
+
+3. WHAT YOU MAY NOT DO
+   Unless the Licensor gives you prior written permission signed by an authorised officer, you may not, and
+   may not allow or help anyone else to:
+   3.1 run, build, compile or package the Software, or any part of it, for any purpose other than section 2.1;
+   3.2 copy, reproduce, publish, distribute, sell, rent, lease, lend, sublicense or host the Software, or offer
+       it as a service;
+   3.3 modify, translate, adapt or create derivative works of the Software, or merge it into other software;
+   3.4 use the Software, its design, its algorithms, its structure or its documentation to develop, train,
+       benchmark or improve a competing product or service;
+   3.5 use the Software or any part of it as training, fine-tuning or evaluation data for any artificial
+       intelligence or machine-learning system, or for any dataset, corpus or code-generation tool;
+   3.6 remove, disable, work around or tamper with the licence check, trial period, signature verification,
+       audit trail, protocol lock or any other technical protection or record-keeping measure;
+   3.7 remove or change any copyright, trademark, confidentiality or licence notice;
+   3.8 use the names "SpectraFind", "Ayudyog" or "METASPEQ", or any confusingly similar name or logo, for
+       any product, service, domain, company or publication, except to refer truthfully to the Licensor's
+       own product.
+
+4. CONTRIBUTIONS
+   If you send the Licensor any suggestion, issue, patch or other contribution, you grant the Licensor a
+   perpetual, irrevocable, worldwide, royalty-free right to use, change and commercialise it without
+   restriction or payment, and you confirm you have the right to grant it.
+
+5. THIRD-PARTY COMPONENTS
+   The Software uses open-source libraries (listed in NOTICE). Each of them remains under its own licence;
+   nothing in this licence limits your rights under those licences for those libraries alone.
+
+6. OWNERSHIP AND RESERVATION OF RIGHTS
+   The Software is licensed, not sold. The Licensor keeps all right, title and interest in it, including all
+   copyright, trademark, trade-secret, design and patent rights. All rights not expressly granted in section 2
+   are reserved. No right is granted by implication, estoppel or otherwise.
+
+7. TERMINATION
+   Any breach of this licence ends all rights you have under it immediately and automatically, without
+   notice. You must then stop using the Software and destroy every copy you hold. Sections 3 to 10 survive
+   termination. The Licensor may seek injunctions, damages, account of profits and any other remedy
+   available in law or equity, including under the Copyright Act, 1957 and the Trade Marks Act, 1999 (India).
+
+8. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTY
+   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY OR NON-INFRINGEMENT.
+
+9. LIMITATION OF LIABILITY
+   TO THE FULLEST EXTENT ALLOWED BY LAW, THE LICENSOR SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL,
+   SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOSS OF DATA, PROFITS OR BUSINESS, ARISING FROM ACCESS TO
+   OR USE OF THIS REPOSITORY.
+
+10. GOVERNING LAW AND JURISDICTION
+   This licence is governed by the laws of India. The courts at Kolkata, West Bengal have exclusive
+   jurisdiction over any dispute arising from it.
+
+Licences for commercial use, OEM integration or source access: Ayudyog Private Limited, Kolkata, India
+(contact address in the SpectraFind application under Help).
+To report suspected infringement or misuse of the Software or the SpectraFind name, write to the same address.
