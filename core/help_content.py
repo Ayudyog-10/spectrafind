@@ -104,7 +104,8 @@ MANUAL = [
     ]),
     dict(id="data_editor", group="Workflow", title="1a  Data editor", page="tab_load_data", body=[
         ("p", "The Data editor tab on the Load data page shows the loaded table as a spreadsheet. Change values, "
-              "leave out samples or variables, and name groups of them for model building. Every change takes "
+              "leave out samples or variables, add computed reference columns, and name groups of samples and "
+              "variables for model building. Every change takes "
               "effect straight away: the spectra plot is redrawn, and every page after Load data uses the edited "
               "data."),
         ("h", "Editing and pasting"),
@@ -115,8 +116,8 @@ MANUAL = [
             "rows or columns: cells that fall outside the table are left out, and the status line says how many.",
             "Copy (Ctrl+C or ⌘C) copies the selection at full precision. Copy with headers in the right-click menu "
             "copies the column names too. The table shows 6 significant digits.",
-            "Undo (Ctrl+Z or ⌘Z) and Redo (Ctrl+Y, or ⇧⌘Z on Mac) cover every change: edits, pastes, exclusions, sets "
-            "and sorting.",
+            "Undo (Ctrl+Z or ⌘Z) and Redo (Ctrl+Y, or ⇧⌘Z on Mac) cover every change: edits, pastes, exclusions, sets, "
+            "computed columns and sorting.",
         ]),
         ("h", "Excluding samples and variables"),
         ("p", "Select rows or columns (click a row number or column header, or select any cells in them), then choose "
@@ -132,6 +133,25 @@ MANUAL = [
             "New variable set… names a wavelength region. Choose it under Variables on the Build model page, and models "
             "use only those variables (minus any excluded ones).",
             "Select picks a set's rows or columns in the table. Delete removes the set, but not its data.",
+        ]),
+        ("h", "Computed reference columns"),
+        ("p", "ƒ Computed… adds a reference column worked out from other columns, for example protein on a dry "
+              "basis: [Protein] / [Dry matter] * 100. Put column names in square brackets, or use [#3] for column 3. "
+              "Formulas use + - * / ^, brackets, and log (natural), log10, exp, sqrt, abs, min(a, b), max(a, b) and "
+              "round(a, digits). They can use reference columns, metadata columns with numbers in them, and computed "
+              "columns to their left, but not the sample ID or the spectra. The dialog lists the columns you can use "
+              "and previews the first values."),
+        ("bullets", [
+            "Computed columns are added after the loaded columns, so the column numbers on the Load data page stay "
+            "the same. Their headers start with ƒ and are tinted green.",
+            "Their cells cannot be typed into. They are worked out again whenever a value they use changes, and after "
+            "Undo and Redo. A missing input, or a result such as the log of 0, leaves the cell empty.",
+            "A computed column is a reference, so models predict it too, as the next Reference number. To model only "
+            "the computed value, exclude the reference columns it was made from.",
+            "Select a computed column and choose ƒ Computed… again to change its name or formula, or to remove "
+            "it. Click one of its cells to see the formula in the status line.",
+            "Computed columns belong to the loaded table: loading data again starts without them. A file for "
+            "validating a model that predicts a computed column needs that column worked out in it too.",
         ]),
         ("h", "Sorting and finding"),
         ("p", "Sort by orders the rows by the sample ID, a reference or another metadata column. Numbers sort by value "
@@ -380,6 +400,9 @@ FAQ = [
     ("Data", "How do I remove an outlier or a bad wavelength region without deleting it?",
      "Use the Data editor tab on the Load data page. Select the rows or columns and choose Exclude samples or Exclude "
      "variables. They stay in the table, greyed out, and models leave them out. Include, or Undo, brings them back."),
+    ("Data", "Can I model a value worked out from my reference columns, such as a dry-basis result?",
+     "Yes. In the Data editor choose ƒ Computed… and write a formula such as [Protein] / [Dry matter] * 100. The "
+     "new column is a reference, so models predict it. Exclude the original columns if you want only the computed one."),
     ("Data", "Why should I set a Sample ID column?",
      "Replicate scans of one sample are nearly identical. If one replicate is in training and another in the test set, "
      "the error looks better than it really is. With sample IDs SpectraFind keeps replicates together."),

@@ -1,6 +1,6 @@
 # Manual GUI smoke test of the Data editor. Usage: python tests/data_editor_smoke.py <project root> <output folder> [light|dark]
 """Drive the real app at 1440x900: load -> Data editor: type, paste, refuse text, exclude samples and variables, sample and
-variable sets, sort, find, undo/redo -> plot redrawn -> PLS with a sample set as the test set and a variable set ->
+variable sets, sort, find, undo/redo, computed column -> plot redrawn -> PLS with a sample set as the test set and a variable set ->
 save .sfmodel -> predict full-width spectra. Screenshots go to the output folder."""
 import os, sys, time, subprocess
 from pathlib import Path
@@ -187,6 +187,53 @@ del app._ask_variable_set
 def capture():
     w = app._ed_dialog; w.update(); w.geometry(f"+{root.winfo_rootx() + 500}+{root.winfo_rooty() + 300}"); shot(w, "6_variable_set_dialog"); w.destroy()
 root.after(800, capture); app.editor_new_variable_set()
+
+# 11. computed reference column through the real dialog
+app.data_notebook.select(app.tab_data_editor); settle()
+n_loaded = ds.n_cols
+def fill_dialog():
+    v = app._ed_dialog_vars
+    v["name"].set("Ref adj"); v["formula"].set("[Reference] * 1.5 + 2"); app._ed_dialog.update()
+    assert "Preview" in v["preview"].cget("text"), v["preview"].cget("text")
+    app._ed_dialog.geometry(f"+{root.winfo_rootx() + 460}+{root.winfo_rooty() + 220}")
+    shot(app._ed_dialog, "7_computed_dialog"); v["ok"]()
+root.after(800, fill_dialog); app.editor_computed_column(); settle()
+assert not errors(), errors()
+c = n_loaded
+assert ds.n_cols == n_loaded + 1 and ds.is_computed(c) and s.total_columns() == n_loaded + 1
+assert s.headers()[c] == "ƒ Ref adj", s.headers()[c]
+y = np.asarray(app.reference_values)
+assert y.shape[1] == 2 and np.allclose(y[:, 1], y[:, 0] * 1.5 + 2), y[:3]
+assert app.data.shape[1] == n_loaded + 1 and list(app.data.columns[:3]) == ["SampleID", "Reference", "Batch"]
+# typing into a computed cell is refused; editing its input updates it and the app's data
+assert app._editor_validate({"column": c, "value": "5"}) is None; settle()
+assert "Computed cells" in app._ed_status.cget("text"), app._ed_status.cget("text")
+k0 = ds.key_at(0)
+app._editor_change(ds.set_cells, [(0, 1, "7")], "Edit cell"); settle()
+assert ds.value(k0, c) == 12.5, ds.value(k0, c)
+assert np.isclose(app.reference_values[list(app.editor_row_keys).index(k0), 1], 12.5)
+app.editor_undo(); settle(); assert ds.value(k0, c) != 12.5
+s.see(0, c); s.select_column(c); settle()
+shot(root, "8_editor_computed")
+log.append(f"computed column: {ds.columns[c]} = {ds.computed_formula(c)}; references now {y.shape[1]}")
+# model only the computed value: exclude the loaded reference, build PLS
+app._editor_change(ds.set_cols_excluded, [1], True); settle()
+assert app.reference_values.shape[1] == 1
+app.show_page(app.tab_model_page); settle()
+app.split_method_var.set("Sample set: test"); app.build_pls_model(); settle()
+assert not errors(), errors()
+if getattr(app, "last_report_window", None) is not None:
+    app.last_report_window.destroy()
+log.append("PLS on the computed reference only: OK")
+app.show_page(app.tab_load_data); app.data_notebook.select(app.tab_data_editor); settle()
+# removing it needs a loaded reference back first; then Remove in the edit dialog; Undo restores it
+app._editor_change(ds.set_cols_excluded, [1], False); settle()
+s.select_column(c); settle()
+root.after(600, lambda: app._ed_dialog_vars["remove"]()); app.editor_computed_column(); settle()
+assert ds.n_cols == n_loaded and app.reference_values.shape[1] == 1 and s.total_columns() == n_loaded
+app.editor_undo(); settle()
+assert ds.n_cols == n_loaded + 1 and app.reference_values.shape[1] == 2
+log.append("computed column removed and restored by Undo: OK")
 
 print("\n".join(log))
 print(f"\nDATA EDITOR SMOKE ({MODE}) PASSED")
