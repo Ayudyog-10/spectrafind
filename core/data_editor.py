@@ -6,13 +6,19 @@ SpectraFind sees, `active()`, is the included rows, in the current display order
 reference and spectral columns.
 
 Rows are identified by a stable key (their position when loaded), so sorting never changes which rows
-belong to a sample set. Columns are identified by their position in the loaded table; columns are never
-inserted or deleted, so these positions are stable too.
+belong to a sample set. Columns are identified by their position in the loaded table; loaded columns are
+never inserted or deleted, so these positions are stable too.
+
+Computed reference columns are the one exception: they are added after the loaded columns, so the loaded
+positions (and the Load data page's column numbers) stay valid. Each holds a formula over the reference,
+metadata and earlier computed columns, e.g. ``[Protein] / [Dry matter] * 100``. Their cells cannot be typed
+into; they are worked out again whenever a cell they depend on changes, and after undo and redo.
 
 Every change is one undoable step. A step records the cells it changed (old and new values) and the
-editor's other state (order, exclusions, sets) before and after, so undo and redo are exact.
+editor's other state (order, exclusions, sets, computed columns) before and after, so undo and redo are exact.
 """
 
+import ast
 import copy
 import math
 import re
@@ -65,6 +71,131 @@ def _fmt(v):
     return str(v)
 
 
+# ---------------------------------------------------------------------- formulas for computed columns
+def _safe_log(a):
+    return np.log(np.where(a > 0, a, np.nan))
+
+
+def _safe_log10(a):
+    return np.log10(np.where(a > 0, a, np.nan))
+
+
+def _safe_sqrt(a):
+    return np.sqrt(np.where(a >= 0, a, np.nan))
+
+
+FUNCTIONS = {
+    "log": (_safe_log, 1), "ln": (_safe_log, 1), "log10": (_safe_log10, 1), "exp": (np.exp, 1),
+    "sqrt": (_safe_sqrt, 1), "abs": (np.abs, 1), "min": (np.minimum, 2), "max": (np.maximum, 2),
+    "round": (lambda a, d: np.round(a, int(np.nanmax(d)) if np.isfinite(d).any() else 0), 2),
+}
+_BINOPS = {ast.Add: np.add, ast.Sub: np.subtract, ast.Mult: np.multiply, ast.Div: np.divide, ast.Pow: np.power}
+FORMULA_HELP = ("Write the formula with column names in square brackets, e.g. [Protein] / [Dry matter] * 100. "
+                "[#3] means column 3. Use + - * / ^ and brackets, and log (natural), log10, exp, sqrt, abs, "
+                "min(a, b), max(a, b), round(a, digits).")
+
+
+class Formula:
+    """A parsed formula: `refs` are the column positions it reads; `evaluate(get_column)` gives the values."""
+
+    def __init__(self, text, tree, refs):
+        self.text, self._tree, self.refs = text, tree, refs
+
+    def evaluate(self, get_column, n_rows):
+        with np.errstate(all="ignore"):
+            out = np.asarray(self._eval(self._tree.body, get_column), dtype=float)
+        out = np.broadcast_to(out, (n_rows,)).astype(float).copy()
+        out[~np.isfinite(out)] = np.nan
+        return out
+
+    def _eval(self, node, get):
+        if isinstance(node, ast.Constant):
+            return float(node.value)
+        if isinstance(node, ast.Name):
+            return get(int(node.id[3:]))                       # "__c12" -> column 12
+        if isinstance(node, ast.UnaryOp):
+            v = self._eval(node.operand, get)
+            return -v if isinstance(node.op, ast.USub) else v
+        if isinstance(node, ast.BinOp):
+            return _BINOPS[type(node.op)](self._eval(node.left, get), self._eval(node.right, get))
+        if isinstance(node, ast.Call):
+            fn, _n = FUNCTIONS[node.func.id]
+            return fn(*[np.asarray(self._eval(a, get), dtype=float) for a in node.args])
+        raise EditError("This formula cannot be worked out.")         # parse_formula only lets the above through
+
+
+def parse_formula(text, columns, allowed):
+    """Formula from text. `columns` are the column names; `allowed` the positions a formula may read.
+    Column references: [Name] (exact, else ignoring case) or [#N] (1-based column number)."""
+    text = str(text or "").strip()
+    if not text:
+        raise EditError("Write a formula.")
+    refs = []
+
+    def column_by_name(name):
+        name = name.strip()
+        m = re.fullmatch(r"#\s*(\d+)", name)
+        if m:
+            c = int(m.group(1)) - 1
+            if not 0 <= c < len(columns):
+                raise EditError(f"There is no column {m.group(1)}.")
+        else:
+            hits = [i for i, col in enumerate(columns) if col == name] or \
+                   [i for i, col in enumerate(columns) if col.strip().lower() == name.lower()]
+            if not hits:
+                raise EditError(f"There is no column \u201c{name}\u201d.")
+            if len(hits) > 1:
+                raise EditError(f"Two columns are called \u201c{name}\u201d: use its number instead, e.g. [#{hits[0] + 1}].")
+            c = hits[0]
+        if c not in allowed:
+            raise EditError(f"A computed column can use reference, metadata and earlier computed columns, not "
+                            f"\u201c{columns[c]}\u201d.")
+        if c not in refs:
+            refs.append(c)
+        return f" __c{c} "
+
+    src = re.sub(r"\[([^\[\]]*)\]", lambda m: column_by_name(m.group(1)), text).replace("^", "**").strip()
+    try:
+        tree = ast.parse(src, mode="eval")
+    except SyntaxError:
+        raise EditError("The formula is not complete or has a typo (check the brackets and operators).") from None
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Expression, ast.Load, ast.operator, ast.unaryop)):
+            if isinstance(node, ast.operator) and type(node) not in _BINOPS:
+                raise EditError("Use only + - * / and ^ in a formula.")
+            if isinstance(node, ast.unaryop) and not isinstance(node, (ast.USub, ast.UAdd)):
+                raise EditError("Use only + - * / and ^ in a formula.")
+            continue
+        if isinstance(node, (ast.BinOp, ast.UnaryOp)):
+            continue
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+                raise EditError("Put column names in square brackets, e.g. [Protein].")
+            continue
+        if isinstance(node, ast.Call):
+            if not isinstance(node.func, ast.Name) or node.func.id not in FUNCTIONS or node.keywords:
+                raise EditError(f"Unknown function. Functions: {', '.join(sorted(FUNCTIONS))}.")
+            want = FUNCTIONS[node.func.id][1]
+            if len(node.args) != want:
+                raise EditError(f"{node.func.id}() takes {want} value{'s' * (want != 1)}.")
+            continue
+        if isinstance(node, ast.Name):
+            if node.id.startswith("__c") or node.id in FUNCTIONS:
+                continue
+            raise EditError(f"\u201c{node.id}\u201d is not a column name here: put column names in square "
+                            f"brackets, e.g. [{node.id}].")
+        raise EditError("Use only numbers, columns in [brackets], + - * / ^ and the listed functions.")
+    for node in ast.walk(tree):                                   # a function name on its own is not a value
+        if isinstance(node, ast.Name) and node.id in FUNCTIONS:
+            parent_ok = any(isinstance(p, ast.Call) and p.func is node for p in ast.walk(tree))
+            if not parent_ok:
+                raise EditError(f"{node.id} needs brackets, e.g. {node.id}([Protein]).")
+    if not refs:
+        raise EditError("A computed column must use at least one column, e.g. [Protein] * 6.25.")
+    return Formula(text, tree, refs)
+
+
 class EditableDataset:
     """The loaded table with roles per column, exclusions, named sets, sorting, find and undo/redo."""
 
@@ -106,6 +237,8 @@ class EditableDataset:
         self.sample_sets = {}                         # name -> set of row keys
         self.variable_sets = {}                       # name -> set of column positions (spectral columns)
         self.variable_set_in_use = None               # a variable set the model page chose, or None = all included
+        self.n_loaded = n_cols                        # computed columns come after the loaded ones
+        self.computed = []                            # [{"name", "formula"}] in column order
         self._undo, self._redo = [], []
         self.revision = 0
 
@@ -145,7 +278,7 @@ class EditableDataset:
     def _meta(self):
         return dict(order=list(self.order), row_excluded=set(self.row_excluded), col_excluded=set(self.col_excluded),
                     sample_sets=copy.deepcopy(self.sample_sets), variable_sets=copy.deepcopy(self.variable_sets),
-                    variable_set_in_use=self.variable_set_in_use)
+                    variable_set_in_use=self.variable_set_in_use, computed=copy.deepcopy(self.computed))
 
     def _restore(self, meta):
         self.order = list(meta["order"])
@@ -154,6 +287,8 @@ class EditableDataset:
         self.sample_sets = copy.deepcopy(meta["sample_sets"])
         self.variable_sets = copy.deepcopy(meta["variable_sets"])
         self.variable_set_in_use = meta["variable_set_in_use"]
+        self.computed = copy.deepcopy(meta["computed"])
+        self._rebuild_computed()
 
     def _commit(self, label, cells, before):
         after = self._meta()
@@ -200,7 +335,10 @@ class EditableDataset:
 
     # ------------------------------------------------------------------ editing cells
     def check(self, col, value):
-        """(ok, stored value). Reference and spectral columns take numbers only; other columns any text."""
+        """(ok, stored value). Reference and spectral columns take numbers only; other columns any text;
+        computed columns nothing (their formula fills them)."""
+        if self.is_computed(col):
+            return False, None
         if self.is_numeric(col):
             v = parse_number(value)
             return (v is not None), v
@@ -231,6 +369,8 @@ class EditableDataset:
                 continue
             self._cols[col][key] = v
             cells.append((key, col, old, v))
+        if cells and self.computed:
+            self._rebuild_computed()
         self._commit(label, cells, before)
         return len(cells), refused
 
@@ -346,6 +486,100 @@ class EditableDataset:
             return [i for i, k in enumerate(self.order) if k in keys]
         return sorted(self.variable_sets.get(name, set()))
 
+    # ------------------------------------------------------------------ computed reference columns
+    def is_computed(self, col):
+        return col >= self.n_loaded
+
+    def computed_formula(self, col):
+        return self.computed[col - self.n_loaded]["formula"] if self.is_computed(col) else None
+
+    def formula_inputs(self, before_col=None):
+        """Column positions a formula may read: reference and metadata columns, and computed columns before
+        `before_col` (all of them when None). Not the ID or spectral columns."""
+        end = self.n_cols if before_col is None else before_col
+        return [c for c in range(end) if self.roles[c] in (ROLE_REF, ROLE_META)]
+
+    def _column_values(self, c):
+        col = self._cols[c]
+        if col.dtype == object:
+            return np.array([np.nan if (n := parse_number(v)) is None else n for v in col], dtype=float)
+        return col.astype(float)
+
+    def _rebuild_computed(self):
+        """Lay out the computed columns again from their formulas (after the loaded ones), with fresh values."""
+        n = self.n_loaded
+        del self.columns[n:], self.roles[n:], self._cols[n:]
+        self.ref_cols = [c for c in self.ref_cols if c < n]
+        for item in self.computed:
+            c = len(self.columns)
+            f = parse_formula(item["formula"], self.columns, self.formula_inputs(c))
+            self.columns.append(item["name"])
+            self.roles.append(ROLE_REF)
+            self._cols.append(f.evaluate(self._column_values, self.n_rows))
+            self.ref_cols.append(c)
+
+    def preview_formula(self, formula, col=None):
+        """Values a formula would give (in display order), for the dialog: (values, number of empty results).
+        `col` is the computed column being edited (it may only read columns before it); None for a new one."""
+        f = parse_formula(formula, self.columns, self.formula_inputs(col))
+        vals = f.evaluate(self._column_values, self.n_rows)[self.order]
+        return vals, int(np.isnan(vals).sum())
+
+    def _check_name(self, name, col=None):
+        name = str(name or "").strip()
+        if not name:
+            raise EditError("Give the computed column a name.")
+        if any(c != col and self.columns[c].strip().lower() == name.lower() for c in range(self.n_cols)):
+            raise EditError(f"There is already a column called \u201c{name}\u201d.")
+        if "[" in name or "]" in name:
+            raise EditError("A column name cannot contain square brackets.")
+        return name
+
+    def _users_of(self, col):
+        """Computed columns whose formula reads `col`."""
+        return [c for c in range(self.n_loaded, self.n_cols) if c != col and
+                col in parse_formula(self.computed_formula(c), self.columns, self.formula_inputs(c)).refs]
+
+    def add_computed_column(self, name, formula):
+        """Add a computed reference column at the end of the table. Returns its column position."""
+        name = self._check_name(name)
+        parse_formula(formula, self.columns, self.formula_inputs())
+        before = self._meta()
+        self.computed.append(dict(name=name, formula=str(formula).strip()))
+        self._rebuild_computed()
+        self._commit(f"Add computed column \u201c{name}\u201d", [], before)
+        return self.n_cols - 1
+
+    def edit_computed_column(self, col, name, formula):
+        """Change a computed column's name or formula (it may only read columns to its left)."""
+        if not self.is_computed(col):
+            raise EditError("Only computed columns have a formula.")
+        name = self._check_name(name, col)
+        parse_formula(formula, self.columns, self.formula_inputs(col))
+        old = self.columns[col]
+        if name != old and self._users_of(col):
+            raise EditError(f"Other computed columns use \u201c{old}\u201d: change their formulas before renaming it.")
+        before = self._meta()
+        self.computed[col - self.n_loaded] = dict(name=name, formula=str(formula).strip())
+        self._rebuild_computed()
+        self._commit(f"Edit computed column \u201c{name}\u201d", [], before)
+
+    def remove_computed_column(self, col):
+        if not self.is_computed(col):
+            raise EditError("Only computed columns can be removed; loaded columns can be excluded instead.")
+        users = self._users_of(col)
+        if users:
+            raise EditError(f"\u201c{self.columns[users[0]]}\u201d uses this column: remove or change it first.")
+        name = self.columns[col]
+        if [c for c in self.ref_cols if c != col and c not in self.col_excluded] == []:
+            raise EditError("At least one reference column must stay included.")
+        before = self._meta()
+        del self.computed[col - self.n_loaded]
+        self.col_excluded = {c if c < col else c - 1 for c in self.col_excluded if c != col}
+        self._rebuild_computed()
+        self._commit(f"Remove computed column \u201c{name}\u201d", [], before)
+        return name
+
     # ------------------------------------------------------------------ sorting and find
     def sort_by(self, col, ascending=True):
         """Sort the rows by one column (numbers numerically, text naturally; empty cells last)."""
@@ -445,6 +679,8 @@ class EditableDataset:
                  f"{len(self.active_spec_cols())} of {len(self.spec_cols)} variables in use"]
         if ref_ex:
             parts.append(f"{len(self.ref_cols) - ref_ex} of {len(self.ref_cols)} references")
+        if self.computed:
+            parts.append(f"{len(self.computed)} computed column{'s' * (len(self.computed) != 1)}")
         if self.variable_set_in_use:
             parts.append(f"variable set \u201c{self.variable_set_in_use}\u201d")
         return "  \u00b7  ".join(parts)
