@@ -7,7 +7,7 @@
 # and users must allow it once in System Settings > Privacy & Security > Open Anyway.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${SPECTRAFIND_VERSION:-3.17.0}"
+VERSION="${SPECTRAFIND_VERSION:-3.18.0}"
 
 # icon: LOGO.png -> SpectraFind.icns, with Pillow (iconutil on newer macOS rejects some icon sets)
 mkdir -p packaging/macos

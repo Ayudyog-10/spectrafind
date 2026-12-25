@@ -67,6 +67,15 @@ class LicenceState:
         return self.payload.get("status", "")
 
     @property
+    def tier(self) -> str:
+        """'academic' (teaching and non-commercial research) or 'standard'."""
+        return "academic" if self.payload.get("tier") == "academic" else "standard"
+
+    @property
+    def is_academic(self) -> bool:
+        return self.tier == "academic"
+
+    @property
     def expiry(self) -> date | None:
         try:
             return date.fromisoformat(self.payload["expiry"])
@@ -228,11 +237,21 @@ class LicenceClient:
             return LicenceState(False, "expired", payload)
         return st
 
-    def _accept_server_licence(self, licence: dict[str, str]) -> LicenceState:
+    @property
+    def academic_eligible(self) -> bool:
+        """Whether the licence server recognised the registered address as academic."""
+        store = self._read_store()
+        if "academic_eligible" in store:
+            return bool(store["academic_eligible"])
+        return cfg.is_academic_email(store.get("email", ""))
+
+    def _accept_server_licence(self, licence: dict[str, str], resp: dict[str, Any] | None = None) -> LicenceState:
         payload = self._verify(licence)
         store = self._read_store()
         store.update(licence=licence, email=payload.get("email", ""),
                      last_seen=datetime.now(timezone.utc).isoformat())
+        if resp is not None and "academic_eligible" in resp:
+            store["academic_eligible"] = bool(resp["academic_eligible"])
         self._write_store(store)
         return self.state()
 
@@ -271,7 +290,7 @@ class LicenceClient:
     def verify_code(self, email: str, code: str, name: str = "", organisation: str = "") -> tuple[LicenceState, str]:
         resp = self._call("verify_code", email=email.strip().lower(), code=code.strip(),
                           name=name.strip(), organisation=organisation.strip(), **self._device_fields())
-        return self._accept_server_licence(resp["licence"]), resp.get("message", "")
+        return self._accept_server_licence(resp["licence"], resp), resp.get("message", "")
 
     def checkin(self) -> LicenceState:
         """Refresh the licence from the sheet. Raises ServerUnavailable when offline."""
@@ -287,11 +306,11 @@ class LicenceClient:
                 store.pop("licence", None)
                 self._write_store(store)
             raise
-        return self._accept_server_licence(resp["licence"])
+        return self._accept_server_licence(resp["licence"], resp)
 
     def list_plans(self) -> list[dict[str, Any]]:
         """Active renewal plans, or [] when online payment is switched off on the server."""
-        resp = self._call("list_plans")
+        resp = self._call("list_plans", email=self.saved_email)
         return resp.get("plans", []) if resp.get("payments_enabled") else []
 
     def create_payment(self, plan_id: str) -> str:
@@ -301,6 +320,13 @@ class LicenceClient:
         if not url.startswith("https://"):
             raise ServerRefused("bad_url", "The payment link could not be created. Please try again.")
         return url
+
+    def request_academic(self, institution: str, supervisor: str, project: str, days: int) -> tuple[LicenceState, str]:
+        """Free academic licence for one research project (academic e-mail addresses only)."""
+        resp = self._call("request_academic", email=self.saved_email, machine_id=self.machine_id,
+                          institution=institution.strip()[:150], supervisor=supervisor.strip()[:100],
+                          project=project.strip()[:200], days=int(days))
+        return self._accept_server_licence(resp["licence"], resp), resp.get("message", "")
 
     def request_renewal(self, message: str = "") -> str:
         resp = self._call("request_renewal", email=self.saved_email, machine_id=self.machine_id,

@@ -1,4 +1,4 @@
-# SpectraFind™ 3.17 user manual
+# SpectraFind™ 3.18 user manual
 
 SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India. The same manual is built into the application (Help).
 
@@ -35,7 +35,7 @@ SpectraFind takes you from raw spectra to a validated calibration model and rout
 **First start**
 
 1. Read and accept the end user licence agreement.
-2. Enter your name, organisation and e-mail address, then the 6-digit code sent to that address.
+2. Enter your name, organisation and e-mail address (Gmail, or your university or institute address for academic use), then the 6-digit code sent to that address.
 3. Your 30-day trial starts at once. The sidebar shows the days left.
 
 After registration SpectraFind works offline. It checks in with the licence server now and then when the computer is online.
@@ -46,6 +46,19 @@ After registration SpectraFind works offline. It checks in with the licence serv
 - Each licence runs on one computer. To move it, contact us (Help → Contact support).
 - Renew or buy from inside SpectraFind: open the licence window when prompted, choose a plan and pay online (Razorpay: cards, UPI, net banking). The new expiry date applies as soon as payment is confirmed.
 - You can also renew by e-mail; we reply with payment details.
+
+**Academic licence**
+
+Students and staff who register with a university or research-institute address (for example .ac.in, .edu, .res.in) can use SpectraFind free for teaching and non-commercial research, one project at a time.
+
+1. Register with your institutional e-mail address. Your 30-day trial starts as usual.
+2. Click “Free academic licence: apply” on the licence card in the sidebar (it appears in the last 30 days of a licence, so straight away during the trial), or choose “Apply for a free academic licence” when a licence has ended.
+3. Enter your institution, supervisor or head of group, the project title, and 1, 3 or 6 months. The licence is extended at once.
+4. For the next project, apply again in the last 30 days of the current one.
+
+If you prefer not to apply per project, an academic yearly plan can be bought online from the licence window when it is offered.
+
+> **Important:** Academic licences may not be used for commercial work, such as contract research, consultancy, or testing for a company. Reports carry “Academic licence – not for commercial use” on every page, and model files record the licence type. For commercial work, buy a standard plan.
 
 > **Important:** Do not set the computer clock back. SpectraFind detects it and stops until the clock is right.
 
@@ -407,6 +420,12 @@ From the licence window inside SpectraFind (online payment by card, UPI or net b
 
 **I have a new computer. Can I move my licence?**  
 Yes. Contact support with your registered e-mail address; we release the old computer.
+
+**Is SpectraFind free for students and universities?**  
+Yes, for teaching and non-commercial research. Register with your university or institute e-mail address and apply for a free academic licence for each project (up to 6 months at a time) from the licence card in the sidebar. Reports are marked as academic, not for commercial use.
+
+**My university address is not accepted as academic. What can I do?**  
+Write to us from that address (Help → Contact support) with your institution's name. We can add your institution's domain on the licence server; no update to SpectraFind is needed.
 
 **What happens when the trial ends?**  
 SpectraFind asks you to renew. Your files (models, reports, predictions) stay on your computer and open again after renewal.

@@ -6,7 +6,7 @@
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.20-FF6F00?logo=tensorflow&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7-F7931E?logo=scikitlearn&logoColor=white)
 ![License](https://img.shields.io/badge/License-Proprietary%20%C2%B7%20not%20open%20source-red)
-![Version](https://img.shields.io/badge/Version-3.17-blue)
+![Version](https://img.shields.io/badge/Version-3.18-blue)
 
 > **Proprietary software.** © 2026 Ayudyog Private Limited. The source is published for transparency only and is
 > not licensed for copying, building, modification or redistribution. See [LICENSE](LICENSE).

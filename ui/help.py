@@ -292,7 +292,7 @@ class HelpMixin:
     # ------------------------------------------------------------------ help options
     def help_diagnostics(self):
         st = getattr(self, "licence_state", None)
-        lic = "not checked" if st is None else (f"{st.status or '-'}, {st.days_left()} days left" if st.valid
+        lic = "not checked" if st is None else (f"{st.status or '-'} ({st.tier}), {st.days_left()} days left" if st.valid
                                                  else f"not valid ({st.reason})")
         return "\n".join([
             f"SpectraFind {cfg.APP_VERSION}" + (" (installed)" if getattr(sys, "frozen", False) else " (source)"),

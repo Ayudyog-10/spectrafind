@@ -1,7 +1,7 @@
 ; Inno Setup script: builds SpectraFind-Setup-Windows.exe from the PyInstaller output in dist\SpectraFind
 #define AppVersion GetEnv("SPECTRAFIND_VERSION")
 #if AppVersion == ""
-  #define AppVersion "3.17.0"
+  #define AppVersion "3.18.0"
 #endif
 
 [Setup]

@@ -90,6 +90,23 @@ hidden. If the Razorpay keys are not set, the app shows email renewal only.
 GST invoices are not generated automatically: the receipt email asks customers to reply for one. Razorpay's own
 Invoices feature can be added later.
 
+## Academic licences (from 3.18)
+
+* **Who:** addresses at academic domains (`.ac.in`, `.edu`, `.edu.in`, `.res.in` and others in `CONFIG.ACADEMIC_DOMAIN_SUFFIXES`)
+  may register (as well as Gmail). Add institutions without such a domain in the Script property `ACADEMIC_DOMAINS`,
+  comma-separated: `ethz.ch, .uni-heidelberg.de` (a leading dot also matches subdomains). No app update is needed.
+* **Free project licence:** in the app, the user gives institution, supervisor, project title and 1, 3 or 6 months.
+  The server extends the licence at once (at most 183 days per project), marks the row `Tier = ACADEMIC`, logs the
+  request in the **Academic** tab and e-mails the user and you. The next project licence can be requested only in the
+  last 30 days of the current one. To withdraw one, block the row.
+* **Academic plan:** a row in the Plans tab with `Audience` = `academic` is shown and sold only to academic addresses,
+  for example `AY  1 year  365  1999  TRUE  Academic: teaching and non-commercial research  academic`.
+  Paying an academic plan sets the tier to academic; paying a standard plan sets it to standard.
+* **Marking:** the signed licence carries `tier: academic`. Reports then say "Academic licence - not for commercial
+  use" on every page and on the cover, and saved models record `licence_tier`. Menu items *Mark selected as academic*
+  and *Mark selected as standard* change the tier by hand.
+* Existing sheets get the new `Tier` (Licenses) and `Audience` (Plans) columns added automatically on first use.
+
 ## One-time setup
 
 1. **Make the key pair** (on any computer with Python and `cryptography`), from the project root:

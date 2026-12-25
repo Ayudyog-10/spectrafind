@@ -215,8 +215,17 @@ class ShellMixin:
             texts = ("Licence", "Not checked", f"SpectraFind {APP_VERSION}")
         else:
             days = st.days_left()
-            kind = "Trial" if st.status == "TRIAL" else "Licensed"
+            kind = "Trial" if st.status == "TRIAL" else ("Academic" if st.is_academic else "Licensed")
             texts = (f"{kind} · {days} day{'s' if days != 1 else ''} left", st.email, f"SpectraFind {APP_VERSION}")
+        last = self._licence_labels[-1]
+        last.unbind("<Button-1>")
+        last.configure(fg=T.MUTE, cursor="")
+        gate = getattr(self, "licence_gate", None)
+        client = getattr(gate, "client", None)
+        if st is not None and client is not None and client.academic_eligible and st.days_left() <= 30:
+            texts = texts[:2] + ("Free academic licence: apply \u203a",)
+            last.configure(fg=T.BRAND, cursor="hand2")
+            last.bind("<Button-1>", lambda e: gate._on_academic())
         for lb, t in zip(self._licence_labels, texts):
             lb.configure(text=t)
 

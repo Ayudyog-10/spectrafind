@@ -3,7 +3,8 @@
 # LicenceGate: the screen shown before the main app.
 #
 #   valid licence on this computer  -> open the app at once (works offline), check in quietly
-#   no licence                      -> register: name, organisation, Gmail -> emailed code -> 30-day trial
+#   no licence                      -> register: name, organisation, Gmail or academic e-mail -> code -> 30-day trial
+#   academic address                -> free academic licence per project (auth/academic.py)
 #   expired / blocked               -> request renewal from info@metaspeq.com, or check again
 # ═══════════════════════════════════════════════════════════════════════
 
@@ -16,11 +17,13 @@ import urllib.parse
 import webbrowser
 from tkinter import messagebox
 
+from auth.academic import open_academic_dialog
 from auth.agreement import AgreementMixin
 from auth.license_client import LicenceClient, LicenceState, ServerRefused, ServerUnavailable
 from config import license_config as cfg
 from config.constants import ICO_NAME
 from config.settings import get_asset_path
+from core import licence_tier
 
 BG = "#F8FAFC"
 CARD = "#FFFFFF"
@@ -37,6 +40,7 @@ class LicenceGate(AgreementMixin):
         self.root = root
         self.app = app
         self.client = client or LicenceClient()
+        app.licence_gate = self      # the sidebar licence card needs it before this constructor returns
         self._results = queue.Queue()
         self.frame = None
         self.app_started = False
@@ -138,11 +142,12 @@ class LicenceGate(AgreementMixin):
     def _show_register(self, message=""):
         card = self._new_card(
             "Start your 30-day free trial",
-            "Register with your Gmail address. We'll email you a 6-digit code to confirm it. "
-            "After activation the software works offline.")
+            "Register with your Gmail address, or your university or research-institute address for academic "
+            "use. We'll email you a 6-digit code to confirm it. After activation the software works offline.")
         self.name_var, _ = self._field(card, "Full name")
         self.org_var, _ = self._field(card, "Organisation")
-        self.email_var, self.email_entry = self._field(card, "Gmail address", self.client.saved_email)
+        self.email_var, self.email_entry = self._field(card, "E-mail (Gmail, or university / institute)",
+                                                       self.client.saved_email)
         self.send_btn = self._button(card, "Send code", self._on_send_code)
 
         self.code_frame = tk.Frame(card, bg=CARD)
@@ -184,6 +189,14 @@ class LicenceGate(AgreementMixin):
                      font=(FONT, 10)).pack(anchor="w")
             self._run(self.client.list_plans, self._after_plans, quiet=True)
 
+        if state.reason == "expired" and self.client.academic_eligible:
+            acad = tk.Frame(card, bg=CARD)
+            acad.pack(anchor="w", fill=tk.X)
+            tk.Label(acad, text="Academic use: free licence for your next research project", bg=CARD, fg=TEXT,
+                     font=(FONT, 10, "bold")).pack(anchor="w")
+            self._button(acad, "Apply for a free academic licence", self._on_academic, GREEN)
+            tk.Frame(acad, bg="#E2E8F0", height=1).pack(fill=tk.X, pady=(14, 4))
+
         if state.reason in ("expired", "blocked"):
             tk.Label(card, text="Message to METASPEQ (optional)", bg=CARD, fg=TEXT,
                      font=(FONT, 10, "bold")).pack(anchor="w", pady=(6, 2))
@@ -211,9 +224,11 @@ class LicenceGate(AgreementMixin):
         if not self.name_var.get().strip():
             self._set_status("Please enter your name.", RED)
             return
-        if not email.endswith(("@gmail.com", "@googlemail.com")):
-            self._set_status("Please enter a Gmail address (ending in @gmail.com).", RED)
-            return
+        if not (email.endswith(("@gmail.com", "@googlemail.com")) or cfg.is_academic_email(email)):
+            if "@" not in email or "." not in email.rpartition("@")[2]:
+                self._set_status("Please enter a valid e-mail address.", RED)
+                return
+            # Not a known academic domain: the licence server decides (it may know more institutions).
         if not self.client.agreement_accepted:
             if not self.show_beta_agreement_modal():
                 self._set_status("You need to accept the licence agreement to continue.", RED)
@@ -230,7 +245,7 @@ class LicenceGate(AgreementMixin):
             self._set_status(str(error), RED)
             return
         self.code_frame.pack(anchor="w", fill=tk.X, before=self.status)
-        self._set_status(message or "Code sent. Check your Gmail inbox (and spam folder).", GREEN)
+        self._set_status(message or "Code sent. Check your inbox (and spam folder).", GREEN)
 
     def _on_activate(self):
         code = self.code_var.get().strip()
@@ -273,7 +288,7 @@ class LicenceGate(AgreementMixin):
                  font=(FONT, 10, "bold")).pack(anchor="w", pady=(0, 2))
         self.plan_var = tk.StringVar(value=plans[-1]["id"])
         for p in plans:
-            label = f"{p['name']}  –  ₹{p['amount_inr']:,.0f}"
+            label = f"{'Academic · ' if p.get('academic') else ''}{p['name']}  –  ₹{p['amount_inr']:,.0f}"
             if p.get("description"):
                 label += f"   ({p['description']})"
             tk.Radiobutton(frame, text=label, variable=self.plan_var, value=p["id"], bg=CARD, fg=TEXT,
@@ -281,6 +296,20 @@ class LicenceGate(AgreementMixin):
                            anchor="w").pack(anchor="w")
         self.pay_btn = self._button(frame, "Pay online", self._on_pay, GREEN)
         tk.Frame(frame, bg="#E2E8F0", height=1).pack(fill=tk.X, pady=(14, 4))
+
+    def _on_academic(self):
+        open_academic_dialog(self.root, self.client, self._after_academic)
+
+    def _after_academic(self, state, message):
+        if self.app_started:
+            self._update_title(state)
+            messagebox.showinfo("Academic licence", message)
+            return
+        if state.valid:
+            messagebox.showinfo("Academic licence", f"{message}\n\nLicensed to {state.email} until {state.expiry:%d %b %Y}.")
+            self._start_app(state)
+        else:
+            self._show_blocked(state)
 
     def _on_pay(self):
         self.pay_btn.config(state="disabled")
@@ -345,7 +374,7 @@ class LicenceGate(AgreementMixin):
         email = state.email if state else self.client.saved_email
         exp = f"{state.expiry:%Y-%m-%d}" if state and state.expiry else "unknown"
         body = (f"Hello METASPEQ,\n\nPlease renew my SpectraFind licence.\n\n"
-                f"Gmail: {email}\nComputer ID: {self.client.machine_id}\nCurrent expiry: {exp}\n"
+                f"E-mail: {email}\nComputer ID: {self.client.machine_id}\nCurrent expiry: {exp}\n"
                 f"Version: {cfg.APP_VERSION}\n")
         url = "mailto:{}?subject={}&body={}".format(
             cfg.RENEWAL_EMAIL, urllib.parse.quote("SpectraFind licence renewal"), urllib.parse.quote(body))
@@ -358,6 +387,7 @@ class LicenceGate(AgreementMixin):
             return
         self.app_started = True
         self.licence_state = state
+        licence_tier.set_tier(state.tier)
         self._drop_frame()
         self.app.licence_state = state
         self._update_title(state)
@@ -373,7 +403,9 @@ class LicenceGate(AgreementMixin):
 
     def _update_title(self, state: LicenceState):
         self.licence_state = state
-        kind = "Trial" if state.status == "TRIAL" else "Licensed"
+        self.app.licence_state = state
+        licence_tier.set_tier(state.tier)
+        kind = "Trial" if state.status == "TRIAL" else ("Academic" if state.is_academic else "Licensed")
         days = state.days_left()
         tail = f"{kind} – {state.email} – {days} day{'s' if days != 1 else ''} left"
         try:

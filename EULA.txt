@@ -1,5 +1,5 @@
 SPECTRAFIND(TM) END USER LICENCE AGREEMENT
-Version 3.16, December 2026
+Version 3.18, December 2026
 
 IMPORTANT - READ CAREFULLY. This End User Licence Agreement ("Agreement") is between you (the individual who
 installs or uses the software, and the organisation you act for, together "You") and Ayudyog Private Limited,
@@ -13,6 +13,14 @@ accept this Agreement. If You do not accept it, do not install or use the Softwa
     licence to use the Software on one computer for the period You paid for.
 1.3 Each licence is tied to one computer. Moving it to another computer requires the Licensor's agreement.
 1.4 The Software is licensed, not sold.
+1.5 Academic licence. If You register with the e-mail address of a university or research institute, the
+    Licensor may grant You a free or reduced-price academic licence, for one research or teaching project at a
+    time. An academic licence may be used only for teaching and non-commercial research by students and staff
+    of that institution. It may not be used for commercial work, including contract research, consultancy,
+    testing or quality control for a company, or work whose results are sold or used in a commercial product
+    or process. Reports and model files produced under an academic licence are marked as such; You must not
+    remove that marking. The Licensor may ask for proof of eligibility and may end an academic licence that
+    is used outside these terms. For commercial use You need a paid standard licence.
 
 2. RESTRICTIONS
 You may not, and may not allow anyone else to:

@@ -13,7 +13,7 @@ from pathlib import Path
 from config.settings import get_asset_path
 
 PRODUCT = "SpectraFind"
-APP_VERSION = "3.17"
+APP_VERSION = "3.18"
 
 # Ownership. SpectraFind is the intellectual property and a trademark of Ayudyog Private Limited.
 OWNER = "Ayudyog Private Limited"
@@ -30,6 +30,17 @@ SERVER_TIMEOUT = 15          # seconds
 PUBLIC_IP_URL = "https://api.ipify.org"   # used only to record the public IP in the licence sheet; "" disables
 
 RENEWAL_EMAIL = "info@metaspeq.com"
+
+# Academic e-mail domains (the licence server has the same list plus any it is configured with; it decides).
+ACADEMIC_DOMAIN_SUFFIXES = (".ac.in", ".edu", ".edu.in", ".res.in", ".ernet.in", ".ac.uk", ".edu.au", ".ac.nz",
+                            ".ac.jp", ".edu.sg", ".ac.za", ".edu.cn", ".ac.cn", ".ac.kr", ".ac.id", ".edu.my",
+                            ".ac.bd", ".edu.pk", ".ac.lk", ".edu.np", ".ac.th", ".ac.il", ".ac.at", ".edu.br")
+ACADEMIC_PLAN_NOTE = "Academic licences: teaching and non-commercial research only."
+
+
+def is_academic_email(email: str) -> bool:
+    domain = str(email or "").strip().lower().rpartition("@")[2]
+    return bool(domain) and domain.endswith(ACADEMIC_DOMAIN_SUFFIXES)
 PUBLIC_KEY_FILE = "license_public_key.pem"
 
 

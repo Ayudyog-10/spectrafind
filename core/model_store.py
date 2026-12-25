@@ -113,6 +113,7 @@ def save(path, *, model, scaler=None, label_encoder=None, model_name, task, reci
         "recipe": recipe, "outlier_model": outlier_model.to_dict() if outlier_model is not None else None,
         "validation": _jsonable(validation), "metrics": _jsonable(metrics), "targets": targets,
         "extra": _jsonable(extra or {}),
+        "licence_tier": _licence_tier(),
         "files": {name: _sha(data) for name, data in members.items()},
     }
     tmp = path + ".tmp"
@@ -122,6 +123,11 @@ def save(path, *, model, scaler=None, label_encoder=None, model_name, task, reci
             z.writestr(name, data)
     os.replace(tmp, path)
     return manifest
+
+
+def _licence_tier():
+    from core import licence_tier
+    return licence_tier.get_tier()
 
 
 def load(path):

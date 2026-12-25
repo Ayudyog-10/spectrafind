@@ -37,7 +37,9 @@ def _licence_ok():
         from auth.license_client import LicenceClient
         st = LicenceClient().state()
         if st.valid:
-            return True, f"{st.status.lower()} licence, {st.days_left()} days left"
+            from core import licence_tier
+            licence_tier.set_tier(st.tier)
+            return True, f"{st.status.lower()} {st.tier} licence, {st.days_left()} days left"
         return False, {"none": "not registered", "expired": "licence expired", "blocked": "licence blocked",
                        "clock": "computer clock was set back", "invalid": "licence file invalid"}.get(st.reason, st.reason)
     except Exception as e:                               # noqa: BLE001

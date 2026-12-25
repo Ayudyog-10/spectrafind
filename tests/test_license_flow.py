@@ -119,7 +119,7 @@ class LicenceFlowTest(unittest.TestCase):
         self.assertEqual(rec["Status"], "TRIAL")
         self.assertEqual(rec["MachineID"], c.machine_id)            # stayed text, not a number
         self.assertFalse(str(rec["Expiry"]).startswith("DATE:"))   # text-formatted column kept as text
-        self.assertEqual(rec["AppVersion"], "3.17")
+        self.assertEqual(rec["AppVersion"], "3.18")
 
         # Offline relaunch: server unreachable, licence still valid.
         offline = self.client("machine-A", "pcA", url="http://127.0.0.1:9/exec")
@@ -272,6 +272,82 @@ class LicenceFlowTest(unittest.TestCase):
         self.assertEqual(e.exception.code, "blocked")
         self.admin(op="disable_payments")
         self.assertEqual(bob.list_plans(), [])
+
+    def test_7_academic_licences(self):
+        today = self.today_ist()
+        # Gmail users are standard and cannot get academic licences.
+        carl = self.client("machine-E", "pcE")
+        state, _ = self.register(carl, "carl@gmail.com", "Carl")
+        self.assertEqual((state.tier, carl.academic_eligible), ("standard", False))
+        with self.assertRaises(ServerRefused) as e:
+            carl.request_academic("IIT Bombay", "Prof. X", "NIR of soils", 183)
+        self.assertEqual(e.exception.code, "not_academic")
+
+        # Other company domains cannot register; academic domains can, and get an academic trial.
+        x = self.client("machine-F", "pcF")
+        with self.assertRaises(ServerRefused) as e:
+            x.request_code("someone@company.com")
+        self.assertEqual(e.exception.code, "bad_domain")
+        asha = self.client("machine-G", "pcG")
+        state, _ = self.register(asha, "asha@chem.iitb.ac.in", "Asha")
+        self.assertEqual((state.status, state.tier, asha.academic_eligible), ("TRIAL", "academic", True))
+        self.assertEqual(state.days_left(today), 30)
+
+        # Free project licence: extends the trial; a second one only in the last 30 days.
+        with self.assertRaises(ServerRefused) as e:
+            asha.request_academic("IIT Bombay", "Prof. Rao", "", 183)
+        self.assertEqual(e.exception.code, "bad_request")
+        state, msg = asha.request_academic("IIT Bombay", "Prof. Rao", "NIR moisture in rice", 183)
+        self.assertTrue(state.valid)
+        self.assertEqual((state.status, state.tier), ("ACTIVE", "academic"))
+        self.assertEqual(state.days_left(today), 30 + 183)
+        self.assertIn("runs until", msg)
+        log = self.admin(op="sheet", name="Academic")
+        self.assertEqual(log[0][:5], ["RequestedAt", "Email", "Institution", "Supervisor", "Project"])
+        self.assertEqual(log[-1][1:6], ["asha@chem.iitb.ac.in", "IIT Bombay", "Prof. Rao", "NIR moisture in rice", "183"])
+        mails = self.admin(op="mails")
+        self.assertTrue(any(m["to"] == "asha@chem.iitb.ac.in" and "academic licence until" in m["subject"] for m in mails))
+        self.assertTrue(any(m["to"] == "info@metaspeq.com" and m["subject"].startswith("Academic licence granted") for m in mails))
+        with self.assertRaises(ServerRefused) as e:
+            asha.request_academic("IIT Bombay", "Prof. Rao", "Second project", 91)
+        self.assertEqual(e.exception.code, "too_early")
+        self.admin(op="set", email="asha@chem.iitb.ac.in", column="Expiry", value=(today + timedelta(days=9)).isoformat())
+        state, _ = asha.request_academic("IIT Bombay", "Prof. Rao", "Second project", 1000)   # capped at 183
+        self.assertEqual(state.days_left(today), 10 + 183)
+
+        # Domains added on the server (Script property) count as academic without an app update.
+        eth = self.client("machine-H", "pcH")
+        with self.assertRaises(ServerRefused):
+            eth.request_code("dr@chem.ethz.ch")
+        self.admin(op="set_prop", key="ACADEMIC_DOMAINS", value="ethz.ch, .uni-heidelberg.de")
+        state, _ = self.register(eth, "dr@chem.ethz.ch", "Dr E")
+        self.assertEqual(state.tier, "academic")
+
+        # Academic plans are offered and sold only to academic addresses; the plan bought sets the tier.
+        self.admin(op="enable_payments")
+        self.admin(op="plans", rows=[["Y", "1 year", 365, 39999, "TRUE", "standard"],
+                                     ["A", "1 year", 365, 1999, "TRUE", "academic plan", "academic"]])
+        self.assertEqual([(p["id"], p["academic"]) for p in asha.list_plans()], [("Y", False), ("A", True)])
+        self.assertEqual([p["id"] for p in carl.list_plans()], ["Y"])
+        self.assertEqual([p["id"] for p in carl._call("list_plans")["plans"]], ["Y"])   # older apps send no e-mail
+        with self.assertRaises(ServerRefused) as e:
+            carl.create_payment("A")
+        self.assertEqual(e.exception.code, "bad_plan")
+        y = asha.create_payment("Y").rsplit("/", 1)[-1]
+        self.admin(op="rzp_set", id=y, status="paid")
+        self.assertEqual(asha.checkin().tier, "standard")        # paid commercial: reports unmarked
+        a = asha.create_payment("A").rsplit("/", 1)[-1]
+        self.admin(op="rzp_set", id=a, status="paid")
+        self.assertEqual(asha.checkin().tier, "academic")
+
+        # Admin menu can change the tier; sheets from older versions get the Tier column added.
+        self.admin(op="menu", email="carl@gmail.com", fn="markAcademic")
+        self.assertEqual(carl.checkin().tier, "academic")
+        self.admin(op="menu", email="carl@gmail.com", fn="markStandard")
+        self.assertEqual(carl.checkin().tier, "standard")
+        self.assertGreaterEqual(self.admin(op="drop_column", name="Licenses", column="Tier")["index"], 0)
+        self.assertEqual(carl.checkin().tier, "standard")
+        self.assertIn("Tier", self.admin(op="rows")[0])
 
 
 if __name__ == "__main__":

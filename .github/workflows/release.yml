@@ -51,7 +51,7 @@ jobs:
           s = re.sub(r'DEFAULT_LICENSE_SERVER_URL = ".*?"', f'DEFAULT_LICENSE_SERVER_URL = "{sys.argv[1]}"', s, count=1)
           open(p, "w", encoding="utf-8").write(s)
           PY
-          v="${GITHUB_REF_NAME#v}"; [[ "$GITHUB_REF" == refs/tags/v* ]] || v="3.17.0"
+          v="${GITHUB_REF_NAME#v}"; [[ "$GITHUB_REF" == refs/tags/v* ]] || v="3.18.0"
           echo "SPECTRAFIND_VERSION=$v" >> "$GITHUB_ENV"
       - name: OpenMP runtime (macOS, for xgboost)
         if: matrix.kind == 'macos'
@@ -61,7 +61,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirement.txt pyinstaller
       - name: Tests
-        run: python -m unittest tests.test_core tests.test_validation_module tests.test_readers tests.test_agent tests.test_mcp tests.test_help tests.test_data_editor
+        run: python -m unittest tests.test_core tests.test_validation_module tests.test_readers tests.test_agent tests.test_mcp tests.test_help tests.test_data_editor tests.test_academic
       - name: Build (Windows)
         if: matrix.kind == 'windows'
         shell: pwsh

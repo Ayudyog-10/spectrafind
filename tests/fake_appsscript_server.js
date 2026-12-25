@@ -169,7 +169,7 @@ function admin(req) {
       return { row };
     }
     case 'clear_cache': cacheStore.clear(); return {};
-    case 'plans': {   // {rows: [[PlanID, Name, Days, AmountINR, Active, Description], ...]} replaces the plans
+    case 'plans': {   // {rows: [[PlanID, Name, Days, AmountINR, Active, Description, Audience?], ...]} replaces the plans
       const plans = ss.getSheetByName('Plans');
       plans.rows = plans.rows.slice(0, 1);
       req.rows.forEach(r => plans.appendRow(r));
@@ -188,6 +188,15 @@ function admin(req) {
     }
     case 'sweep': return { applied: sandbox.sweepPendingPayments() };
     case 'disable_payments': delete props.RAZORPAY_KEY_ID; return {};
+    case 'enable_payments': props.RAZORPAY_KEY_ID = 'rzp_test_FAKE'; return {};
+    case 'set_prop': props[req.key] = req.value; return {};
+    case 'sheet': { const s = ss.getSheetByName(req.name); return s ? s.rows : null; }
+    case 'drop_column': {   // {name, column}: remove a column, as in a sheet set up by an older version
+      const s = ss.getSheetByName(req.name);
+      const i = s.rows[0].indexOf(req.column);
+      if (i >= 0) s.rows.forEach(r => r.splice(i, 1));
+      return { index: i };
+    }
     default: throw new Error('unknown op ' + req.op);
   }
 }

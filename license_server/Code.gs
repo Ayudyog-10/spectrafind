@@ -12,6 +12,14 @@
  *   4. request_renewal {email, machine_id, message}  -> stamps the row and notifies ADMIN_EMAIL
  *   5. list_plans      {}                            -> active renewal plans from the Plans tab
  *   6. create_payment  {email, machine_id, plan_id}  -> Razorpay payment link (opened in the user's browser)
+ *   7. request_academic {email, machine_id, institution, supervisor, project, days}
+ *                                                   -> free academic project licence (academic e-mail only)
+ *
+ * Academic use: addresses at academic domains (CONFIG.ACADEMIC_DOMAIN_SUFFIXES, plus any listed in the Script
+ * property ACADEMIC_DOMAINS, comma-separated, e.g. "ethz.ch,.uni-heidelberg.de") may register, get a free
+ * licence per research project (up to ACADEMIC_PROJECT_MAX_DAYS, renewable for the next project near the end),
+ * and buy plans whose Audience is "academic". Academic licences carry tier "academic" in the signed licence:
+ * the app marks reports "Academic licence - not for commercial use".
  *
  * Online payment (Razorpay): Apps Script cannot read HTTP headers, so Razorpay webhooks cannot be verified
  * here. Instead the server asks Razorpay for the link's status: on every checkin from that user and every
@@ -39,16 +47,30 @@ var CONFIG = {
   PAYMENTS_SHEET: 'Payments',
   CURRENCY: 'INR',
   PAYMENT_LINK_HOURS: 24,        // an unpaid link expires after a day
-  RAZORPAY_API: 'https://api.razorpay.com/v1'
+  RAZORPAY_API: 'https://api.razorpay.com/v1',
+  ACADEMIC_DOMAIN_SUFFIXES: ['.ac.in', '.edu', '.edu.in', '.res.in', '.ernet.in', '.ac.uk', '.edu.au', '.ac.nz',
+                             '.ac.jp', '.edu.sg', '.ac.za', '.edu.cn', '.ac.cn', '.ac.kr', '.ac.id', '.edu.my',
+                             '.ac.bd', '.edu.pk', '.ac.lk', '.edu.np', '.ac.th', '.ac.il', '.ac.at', '.edu.br'],
+  ACADEMIC_SHEET: 'Academic',
+  ACADEMIC_PROJECT_MAX_DAYS: 183,   // one free project licence: up to about 6 months
+  ACADEMIC_PROJECT_MIN_DAYS: 30,
+  ACADEMIC_RENEW_WINDOW_DAYS: 30    // the next project licence can be requested in the last 30 days
 };
 
 var COLUMNS = [
   'Email', 'Name', 'Organisation', 'Status', 'TrialStart', 'Expiry',
   'MachineID', 'Hostname', 'LocalIP', 'PublicIP', 'AppVersion',
-  'RegisteredAt', 'LastCheckIn', 'RenewalRequestedAt', 'Notes'
+  'RegisteredAt', 'LastCheckIn', 'RenewalRequestedAt', 'Notes', 'Tier'
 ];
 
-var PLAN_COLUMNS = ['PlanID', 'Name', 'Days', 'AmountINR', 'Active', 'Description'];
+// Audience: empty or "all" = everyone; "academic" = only academic e-mail addresses.
+var PLAN_COLUMNS = ['PlanID', 'Name', 'Days', 'AmountINR', 'Active', 'Description', 'Audience'];
+
+var ACADEMIC_COLUMNS = ['RequestedAt', 'Email', 'Institution', 'Supervisor', 'Project', 'Days', 'GrantedUntil', 'MachineID'];
+
+// Columns added after the first release: added to an existing sheet's header automatically when missing.
+var LATER_COLUMNS = ['Tier', 'Audience'];
+var TIER = { ACADEMIC: 'ACADEMIC', STANDARD: '' };
 
 var PAYMENT_COLUMNS = [
   'PaymentLinkID', 'Email', 'MachineID', 'PlanID', 'PlanName', 'Days', 'AmountINR', 'Status',
@@ -93,7 +115,8 @@ function route_(req) {
     case 'verify_code': return verifyCode_(req);
     case 'checkin': return checkin_(req);
     case 'request_renewal': return requestRenewal_(req);
-    case 'list_plans': return listPlans_();
+    case 'list_plans': return listPlans_(req);
+    case 'request_academic': return requestAcademic_(req);
     case 'create_payment': return createPayment_(req);
     default: return { ok: false, error: 'unknown_action', message: 'Unknown action.' };
   }
@@ -171,7 +194,8 @@ function verifyCode_(req) {
       TrialStart: dateStr_(now), Expiry: dateStr_(addDays_(now, CONFIG.TRIAL_DAYS - 1)),  // inclusive: day 1..30
       MachineID: req.machine_id, Hostname: clip_(req.hostname), LocalIP: clip_(req.local_ip),
       PublicIP: clip_(req.public_ip), AppVersion: clip_(req.app_version),
-      RegisteredAt: isoStr_(now), LastCheckIn: isoStr_(now), RenewalRequestedAt: '', Notes: ''
+      RegisteredAt: isoStr_(now), LastCheckIn: isoStr_(now), RenewalRequestedAt: '', Notes: '',
+      Tier: isAcademic_(email) ? TIER.ACADEMIC : TIER.STANDARD
     };
     sheet.appendRow(COLUMNS.map(function (c) { return rec[c]; }));
     return licenceReply_(rec, 'Your ' + CONFIG.TRIAL_DAYS + '-day free trial has started.');
@@ -240,6 +264,61 @@ function requestRenewal_(req) {
   return { ok: true, message: 'Your renewal request was sent to ' + CONFIG.ADMIN_EMAIL + '. We will reply by email.' };
 }
 
+function requestAcademic_(req) {
+  var email = normEmail_(req.email);
+  var bad = checkEmail_(email) || checkMachine_(req.machine_id);
+  if (bad) return bad;
+  if (!isAcademic_(email)) {
+    return { ok: false, error: 'not_academic',
+             message: 'Free academic licences are for university and research-institute e-mail addresses. ' +
+                      'If your institution is not recognised, email ' + CONFIG.ADMIN_EMAIL + '.' };
+  }
+  var sheet = sheet_();
+  var row = findRow_(sheet, 'Email', email);
+  if (!row) return { ok: false, error: 'not_registered', message: 'No licence found for ' + email + '. Please register first.' };
+  var rec = readRow_(sheet, row);
+  if (rec.MachineID !== req.machine_id) return { ok: false, error: 'other_machine', message: 'Licence belongs to another computer.' };
+  if (rec.Status === STATUS.BLOCKED) return { ok: false, error: 'blocked', message: 'This licence is suspended. Please contact ' + CONFIG.ADMIN_EMAIL + '.' };
+
+  var institution = clip_(req.institution, 150), supervisor = clip_(req.supervisor, 100), project = clip_(req.project, 200);
+  if (institution.trim().length < 2 || supervisor.trim().length < 2 || project.trim().length < 5) {
+    return { ok: false, error: 'bad_request', message: 'Please give your institution, your supervisor or head of group, and the project title.' };
+  }
+  var days = Math.round(Number(req.days) || CONFIG.ACADEMIC_PROJECT_MAX_DAYS);
+  days = Math.max(CONFIG.ACADEMIC_PROJECT_MIN_DAYS, Math.min(CONFIG.ACADEMIC_PROJECT_MAX_DAYS, days));
+
+  var today = new Date(today_() + 'T00:00:00');
+  var expiry = rec.Expiry ? new Date(rec.Expiry + 'T00:00:00') : today;
+  var left = Math.round((expiry - today) / 86400000) + 1;
+  if (left > CONFIG.ACADEMIC_RENEW_WINDOW_DAYS) {
+    var from = dateStr_(addDays_(expiry, -(CONFIG.ACADEMIC_RENEW_WINDOW_DAYS - 1)));
+    return { ok: false, error: 'too_early',
+             message: 'Your licence runs until ' + rec.Expiry + '. You can apply for the next project licence from ' + from + '.' };
+  }
+
+  var newExpiry = extendLicence_(sheet, row, rec, days, 'Academic project licence ' + days + 'd (' + today_() + '): ' + project);
+  writeCells_(sheet, row, { Tier: TIER.ACADEMIC });
+  var log = academicSheet_();
+  var entry = { RequestedAt: isoStr_(new Date()), Email: email, Institution: institution, Supervisor: supervisor,
+                Project: project, Days: String(days), GrantedUntil: newExpiry, MachineID: req.machine_id };
+  log.appendRow(ACADEMIC_COLUMNS.map(function (c) { return entry[c]; }));
+
+  MailApp.sendEmail({
+    to: email,
+    subject: CONFIG.PRODUCT + ' academic licence until ' + newExpiry,
+    body: 'Your free ' + CONFIG.PRODUCT + ' academic licence for the project "' + project + '" (' + institution +
+          ') is valid until ' + newExpiry + '.\n\nAcademic licences are for teaching and non-commercial research only; ' +
+          'reports are marked "Academic licence - not for commercial use". For the next project, apply again in the app ' +
+          'during the last ' + CONFIG.ACADEMIC_RENEW_WINDOW_DAYS + ' days.\n\nMETASPEQ - ' + CONFIG.ADMIN_EMAIL,
+    replyTo: CONFIG.ADMIN_EMAIL,
+    name: 'SpectraFind (Ayudyog Private Limited)'
+  });
+  notifyAdmin_('Academic licence granted: ' + email,
+               email + ' (' + institution + ', supervisor ' + supervisor + ')\nProject: ' + project +
+               '\nLicence until ' + newExpiry + ' (' + days + ' days, free). Block the row in the sheet to withdraw it.');
+  return licenceReply_(readRow_(sheet, row), 'Your free academic licence for this project runs until ' + newExpiry + '.');
+}
+
 // ───────────────────────────── licence signing ─────────────────────────────
 
 function licenceReply_(rec, message) {
@@ -250,6 +329,7 @@ function licenceReply_(rec, message) {
     machine_id: rec.MachineID,
     status: rec.Status,
     expiry: rec.Expiry,             // YYYY-MM-DD, last valid day
+    tier: String(rec.Tier || '').toUpperCase() === TIER.ACADEMIC ? 'academic' : 'standard',
     issued_at: isoStr_(new Date())
   };
   var payloadB64 = Utilities.base64EncodeWebSafe(JSON.stringify(payload), Utilities.Charset.UTF_8);
@@ -257,6 +337,7 @@ function licenceReply_(rec, message) {
   return {
     ok: true,
     message: message,
+    academic_eligible: isAcademic_(rec.Email),
     licence: { payload: payloadB64, signature: Utilities.base64EncodeWebSafe(sig) }
   };
 }
@@ -281,10 +362,12 @@ function onOpen() {
     .addItem('Block selected', 'blockSelected')
     .addItem('Unblock selected', 'unblockSelected')
     .addItem('Release computer (allow move to a new PC)', 'releaseMachine')
+    .addItem('Mark selected as academic (non-commercial)', 'markAcademic')
+    .addItem('Mark selected as standard (commercial)', 'markStandard')
     .addSeparator()
     .addItem('Check pending Razorpay payments now', 'sweepPendingPayments')
     .addSeparator()
-    .addItem('Set up Licenses, Plans and Payments tabs', 'setupAll')
+    .addItem('Set up Licenses, Plans, Payments and Academic tabs', 'setupAll')
     .addItem('Turn on 10-minute payment check', 'installPaymentTrigger')
     .addToUi();
 }
@@ -325,6 +408,18 @@ function unblockSelected() {
   });
 }
 
+function markAcademic() {
+  forSelectedRows_(function (sheet, row, rec) {
+    writeCells_(sheet, row, { Tier: TIER.ACADEMIC, Notes: appendNote_(rec.Notes, 'Marked academic ' + today_()) });
+  });
+}
+
+function markStandard() {
+  forSelectedRows_(function (sheet, row, rec) {
+    writeCells_(sheet, row, { Tier: TIER.STANDARD, Notes: appendNote_(rec.Notes, 'Marked standard ' + today_()) });
+  });
+}
+
 function releaseMachine() {
   forSelectedRows_(function (sheet, row, rec) {
     writeCells_(sheet, row, {
@@ -361,7 +456,7 @@ function setupLicenseSheet() {
     sheet.getRange(1, 1, 1, COLUMNS.length).setFontWeight('bold');
     // Every column is plain text so values round-trip exactly: Sheets would otherwise turn dates into
     // Date objects, version "3.10" into the number 3.1, and an all-digit computer ID into a rounded number.
-    sheet.getRange('A:O').setNumberFormat('@');
+    sheet.getRange('A:P').setNumberFormat('@');
   }
   return sheet;
 }
@@ -373,23 +468,37 @@ function paymentsEnabled_() {
   return !!(p.getProperty('RAZORPAY_KEY_ID') && p.getProperty('RAZORPAY_KEY_SECRET'));
 }
 
-function activePlans_() {
+/** Active plans this address may buy: academic plans only for academic addresses. */
+function activePlans_(email) {
   var sheet = SpreadsheetApp.getActive().getSheetByName(CONFIG.PLANS_SHEET);
   if (!sheet || sheet.getLastRow() < 2) return [];
+  var academic = !!email && isAcademic_(email);
   var plans = [];
   for (var r = 2; r <= sheet.getLastRow(); r++) {
     var p = readRow_(sheet, r);
     var days = Number(p.Days), amount = Number(p.AmountINR);
+    var audience = String(p.Audience || '').trim().toLowerCase();
+    if (audience === 'academic' && !academic) continue;
     if (p.PlanID && String(p.Active).toUpperCase() === 'TRUE' && days > 0 && amount > 0) {
-      plans.push({ id: p.PlanID, name: p.Name, days: days, amount_inr: amount, description: p.Description });
+      plans.push({ id: p.PlanID, name: p.Name, days: days, amount_inr: amount, description: p.Description,
+                   academic: audience === 'academic' });
     }
   }
   return plans;
 }
 
-function listPlans_() {
+/** Audience of a plan by ID, active or not ('' if the plan is gone). */
+function planAudience_(planId) {
+  var sheet = SpreadsheetApp.getActive().getSheetByName(CONFIG.PLANS_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return '';
+  var row = findRow_(sheet, 'PlanID', planId);
+  return row ? String(readRow_(sheet, row).Audience || '').trim().toLowerCase() : '';
+}
+
+function listPlans_(req) {
   if (!paymentsEnabled_()) return { ok: true, payments_enabled: false, plans: [] };
-  return { ok: true, payments_enabled: true, currency: CONFIG.CURRENCY, plans: activePlans_() };
+  var email = normEmail_(req && req.email);
+  return { ok: true, payments_enabled: true, currency: CONFIG.CURRENCY, plans: activePlans_(email) };
 }
 
 function createPayment_(req) {
@@ -403,7 +512,7 @@ function createPayment_(req) {
   var rec = readRow_(lic, row);
   if (rec.MachineID !== req.machine_id) return { ok: false, error: 'other_machine', message: 'Licence belongs to another computer.' };
   if (rec.Status === STATUS.BLOCKED) return { ok: false, error: 'blocked', message: 'This licence is suspended. Please contact ' + CONFIG.ADMIN_EMAIL + '.' };
-  var plan = activePlans_().filter(function (p) { return p.id === req.plan_id; })[0];
+  var plan = activePlans_(email).filter(function (p) { return p.id === req.plan_id; })[0];
   if (!plan) return { ok: false, error: 'bad_plan', message: 'That plan is no longer available. Please choose another.' };
 
   // Reuse an unpaid link for the same plan that is still fresh, instead of creating duplicates.
@@ -477,6 +586,8 @@ function applyPaidPayments_(email) {
       var rec = readRow_(lic, row);
       var newExpiry = extendLicence_(lic, row, rec, Number(p.Days),
                                      'Paid INR ' + p.AmountINR + ' (' + p.PlanName + ') via Razorpay ' + paidId + ' on ' + today_());
+      // An academic plan makes the licence academic; a standard (commercial) plan makes it standard.
+      writeCells_(lic, row, { Tier: planAudience_(p.PlanID) === 'academic' ? TIER.ACADEMIC : TIER.STANDARD });
       writeCells_(pay, r, { Status: PAY.PAID, PaidAt: isoStr_(new Date()), RazorpayPaymentID: paidId });
       applied++;
       MailApp.sendEmail({
@@ -567,6 +678,20 @@ function setupPaymentSheets_() {
 function setupAll() {
   setupLicenseSheet();
   setupPaymentSheets_();
+  academicSheet_();
+}
+
+/** The Academic tab logs every free academic project licence. */
+function academicSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var sheet = ss.getSheetByName(CONFIG.ACADEMIC_SHEET) || ss.insertSheet(CONFIG.ACADEMIC_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(ACADEMIC_COLUMNS);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, ACADEMIC_COLUMNS.length).setFontWeight('bold');
+    sheet.getRange('A:H').setNumberFormat('@');
+  }
+  return sheet;
 }
 
 // ───────────────────────────── sheet helpers ─────────────────────────────
@@ -579,6 +704,7 @@ function columnsFor_(sheet) {
   var name = sheet.getName();
   if (name === CONFIG.PAYMENTS_SHEET) return PAYMENT_COLUMNS;
   if (name === CONFIG.PLANS_SHEET) return PLAN_COLUMNS;
+  if (name === CONFIG.ACADEMIC_SHEET) return ACADEMIC_COLUMNS;
   return COLUMNS;
 }
 
@@ -586,6 +712,15 @@ function headerIndex_(sheet) {
   var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   var idx = {};
   header.forEach(function (h, i) { idx[String(h).trim()] = i + 1; });
+  // Sheets set up by an earlier version lack the later columns: add them to the header once.
+  var next = header.length;
+  columnsFor_(sheet).forEach(function (c) {
+    if (!idx[c] && LATER_COLUMNS.indexOf(c) >= 0) {
+      next += 1;
+      sheet.getRange(1, next).setValue(c);
+      idx[c] = next;
+    }
+  });
   columnsFor_(sheet).forEach(function (c) {
     if (!idx[c]) throw new Error('Column "' + c + '" is missing from the ' + sheet.getName() + ' tab');
   });
@@ -631,10 +766,29 @@ function checkEmail_(email) {
     return { ok: false, error: 'bad_email', message: 'Please enter a valid email address.' };
   }
   var domain = email.split('@')[1];
-  if (CONFIG.ALLOWED_EMAIL_DOMAINS.length && CONFIG.ALLOWED_EMAIL_DOMAINS.indexOf(domain) < 0) {
-    return { ok: false, error: 'bad_domain', message: 'Please register with a Gmail address (@gmail.com).' };
+  if (CONFIG.ALLOWED_EMAIL_DOMAINS.length && CONFIG.ALLOWED_EMAIL_DOMAINS.indexOf(domain) < 0 && !isAcademic_(email)) {
+    return { ok: false, error: 'bad_domain',
+             message: 'Please register with a Gmail address (@gmail.com), or your university or research-institute address.' };
   }
   return null;
+}
+
+/** True for addresses at academic domains: built-in suffixes plus the ACADEMIC_DOMAINS Script property. */
+function isAcademic_(email) {
+  var domain = String(email || '').toLowerCase().split('@')[1] || '';
+  if (!domain) return false;
+  var extra = String(PropertiesService.getScriptProperties().getProperty('ACADEMIC_DOMAINS') || '')
+    .split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String);
+  var list = CONFIG.ACADEMIC_DOMAIN_SUFFIXES.concat(extra);
+  for (var i = 0; i < list.length; i++) {
+    var d = list[i];
+    if (d.charAt(0) === '.') {
+      if (domain.slice(-d.length) === d) return true;
+    } else if (domain === d || domain.slice(-(d.length + 1)) === '.' + d) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function checkMachine_(id) {

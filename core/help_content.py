@@ -49,7 +49,8 @@ MANUAL = [
         ("h", "First start"),
         ("steps", [
             "Read and accept the end user licence agreement.",
-            "Enter your name, organisation and e-mail address, then the 6-digit code sent to that address.",
+            "Enter your name, organisation and e-mail address (Gmail, or your university or institute address "
+            "for academic use), then the 6-digit code sent to that address.",
             "Your 30-day trial starts at once. The sidebar shows the days left.",
         ]),
         ("p", "After registration SpectraFind works offline. It checks in with the licence server now and then when "
@@ -64,6 +65,24 @@ MANUAL = [
             "confirmed.",
             "You can also renew by e-mail; we reply with payment details.",
         ]),
+        ("h", "Academic licence"),
+        ("p", "Students and staff who register with a university or research-institute address (for example "
+              ".ac.in, .edu, .res.in) can use SpectraFind free for teaching and non-commercial research, one "
+              "project at a time."),
+        ("steps", [
+            "Register with your institutional e-mail address. Your 30-day trial starts as usual.",
+            "Click \u201cFree academic licence: apply\u201d on the licence card in the sidebar (it appears in the "
+            "last 30 days of a licence, so straight away during the trial), or choose \u201cApply for a free "
+            "academic licence\u201d when a licence has ended.",
+            "Enter your institution, supervisor or head of group, the project title, and 1, 3 or 6 months. The "
+            "licence is extended at once.",
+            "For the next project, apply again in the last 30 days of the current one.",
+        ]),
+        ("p", "If you prefer not to apply per project, an academic yearly plan can be bought online from the "
+              "licence window when it is offered."),
+        ("warn", "Academic licences may not be used for commercial work, such as contract research, consultancy, or "
+                 "testing for a company. Reports carry \u201cAcademic licence \u2013 not for commercial use\u201d "
+                 "on every page, and model files record the licence type. For commercial work, buy a standard plan."),
         ("warn", "Do not set the computer clock back. SpectraFind detects it and stops until the clock is right."),
         ("p", "What SpectraFind sends for licensing, and nothing else: your name, organisation and e-mail, a one-way "
               "hash of the computer's identifier, the computer name, local and public IP address, the version and "
@@ -443,6 +462,13 @@ FAQ = [
      "From the licence window inside SpectraFind (online payment by card, UPI or net banking), or by e-mail."),
     ("Licence", "I have a new computer. Can I move my licence?",
      "Yes. Contact support with your registered e-mail address; we release the old computer."),
+    ("Licence", "Is SpectraFind free for students and universities?",
+     "Yes, for teaching and non-commercial research. Register with your university or institute e-mail address and "
+     "apply for a free academic licence for each project (up to 6 months at a time) from the licence card in the "
+     "sidebar. Reports are marked as academic, not for commercial use."),
+    ("Licence", "My university address is not accepted as academic. What can I do?",
+     "Write to us from that address (Help → Contact support) with your institution's name. We can add your "
+     "institution's domain on the licence server; no update to SpectraFind is needed."),
     ("Licence", "What happens when the trial ends?",
      "SpectraFind asks you to renew. Your files (models, reports, predictions) stay on your computer and open again "
      "after renewal."),
