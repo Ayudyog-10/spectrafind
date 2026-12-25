@@ -17,15 +17,32 @@ permissions:
   contents: write
 
 jobs:
+  # Picks the builds to run. For a release tag, macOS is built only when the signing secrets are set: an unsigned
+  # dmg is held back from the release anyway, and GitHub's Apple Silicon machines are often too busy to pick the job
+  # up, which cancels it and marks the whole run as failed. Run the workflow by hand to get an unsigned test dmg.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+        run: |
+          win='{"os":"windows-latest","kind":"windows"}'
+          mac='{"os":"macos-15","kind":"macos"}'   # Apple Silicon; macos-14 runners are retired
+          if [ "$HAS_CERT" = "true" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "matrix={\"include\":[$win,$mac]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix={\"include\":[$win]}" >> "$GITHUB_OUTPUT"
+            echo "::notice::macOS build skipped: no signing secrets, so the dmg would be held back from the release."
+          fi
+
   build:
+    needs: plan
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            kind: windows
-          - os: macos-15        # Apple Silicon; macos-14 runners are retired
-            kind: macos
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     env:
       HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
@@ -117,8 +134,8 @@ jobs:
 
   release:
     needs: build
-    # Runs even if the macOS job failed or was cancelled (GitHub's Apple Silicon machines are often busy):
-    # the unsigned dmg is held back anyway. The check step below decides what is required.
+    # Runs even if the macOS job failed or was cancelled (GitHub's Apple Silicon machines are often busy).
+    # The check step below decides what is required.
     if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
