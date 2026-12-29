@@ -16,6 +16,13 @@ coming.
 > **Proprietary software, not open source.** © 2026 Ayudyog Private Limited. This repository holds the installers and
 > documentation, not the source code. Customers, auditors and regulators can ask to inspect the source: info@metaspeq.com.
 
+## New in 3.22
+
+- **Goal mode.** Say what you want to reach, such as "a moisture model with RMSEP below 0.3", and approve one plan. The assistant builds
+  and compares PLS models on its own and reports whether the goal was met.
+- **A test on new batches.** Each batch is left out in turn, so you see how the model does on one it has not seen.
+- **METASPEQ AI Combo.** Routine steps use the included AI, and a Premium model is asked only where judgement pays.
+
 ## What it does
 
 | | |
@@ -35,9 +42,10 @@ coming.
 Describe the analysis in plain words. The language model only plans the steps: every figure is calculated by SpectraFind, and your
 spectra are not sent to it (the optional research mode sends derived feature values, after your approval).
 
-- **You stay in control.** Steps that change data or write files wait for a named person's approval.
+- **You stay in control.** Steps that change data or write files wait for a named person's approval. In goal mode, one approval covers the
+  plan you were shown; excluding spectra, saving and predicting still ask each time.
 - **METASPEQ AI** is included in paid plans, through providers that keep no data. **Premium** adds GPT-5-class models from prepaid credits.
-- **Offline Qwen** runs on your own computer, free for everyone.
+- **Offline Qwen** runs on your own computer, free for everyone. Goal mode needs METASPEQ AI or Premium.
 - **Other AI apps**, such as Claude Desktop, Cursor and VS Code, can work with SpectraFind on paid plans ([set-up](docs/MCP.md)).
 
 ## Get started

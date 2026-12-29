@@ -1,4 +1,4 @@
-# SpectraFind™ 3.21 user manual
+# SpectraFind™ 3.22 user manual
 
 SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India. The same manual is built into the application (Help).
 
@@ -301,9 +301,33 @@ The assistant plans and runs an analysis for you with SpectraFind's own validate
 - METASPEQ AI: requests go through the METASPEQ licence server to OpenRouter, only to providers that keep no data and do not train on it. Each plan includes a monthly allowance of tokens; the assistant shows how much is used. Your conversation is not stored by METASPEQ, only the number of tokens used.
 - Offline Qwen (Ollama): nothing leaves your computer. Qwen3 8B needs about 5 GB of disk and works best with 16 GB of memory; Qwen3 4B suits 8 GB. It is slower and makes more mistakes in long analyses.
 - METASPEQ AI Premium: buy a credit pack in rupees (UPI or card, GST invoice) and choose a model. Each answer is charged at the model provider's own price and the assistant shows what it cost and the credits left. Premium does not use your plan's monthly allowance. Premium… shows about what a full analysis costs on each model (roughly INR 25–45 on GPT-5.5).
+- Premium credit with your plan: a paid plan adds Premium credit worth part of its price (Monthly 20 %, Quarterly 30 %, Yearly 50 %). It is used before credit you bought and lasts until the end of that licence period; bought credit does not expire.
+- METASPEQ AI Combo: routine steps (looking at the data, setting roles, building and comparing models) run on METASPEQ AI, or on offline Qwen if you tick that option, and your Premium model is asked only where judgement pays: choosing pipelines after the literature lookup, recovering after two failed steps, questions that ask why or which is best, and the final interpretation. A full analysis uses about 70 % less Premium credit than running it all on the Premium model. The chat says when the Premium model steps in, and the audit trail records which model answered each step. Choose it in Premium… (Use in Combo).
+- Fewer tokens: SpectraFind sends the language model compact summaries (tables keyed once, no long arrays, never spectra), and in a long conversation it replaces the raw results of earlier requests by a short note. What the assistant said stays, and it can look the figures up again. This cut a measured session by about 40 %.
 - Cheaper than a desktop AI subscription: those cost about INR 2,000 a month whether you use them or not, and still need a SpectraFind plan. With SpectraFind, everyday work uses the METASPEQ AI included in your plan at no extra cost, and you pay for Premium only on the analyses that need it.
 - Every message, tool call and approval is written to a hash-chained audit trail (audit.jsonl) in the output folder.
 - Free for everyone: offline Qwen (Ollama).
+
+### Goal mode
+
+In goal mode you say what you want to reach and approve one plan. The assistant then builds and compares the models on its own and reports whether the goal was met. It runs on METASPEQ AI, METASPEQ AI Premium and Combo (with METASPEQ AI for the routine steps), not on offline Qwen, which still makes too many mistakes in long analyses.
+
+1. Untick Start the analysis when data is added, then add your spectra and reference values. (An earlier analysis of the same data shows its test results, and goal mode will warn you about that.)
+2. Press Goal mode…, type the goal, for example: build a moisture model for wheat flour with RMSEP below 0.3, and save it. Choose the most tokens it may use.
+3. Read the plan: the data, the sample-ID column, the batches, the models to compare, the target, and any line marked CHECK. Approve it, or reject it with a comment and the assistant proposes another.
+4. Answer if the assistant asks something. End goal stops it at any time.
+5. Read the result, the checks and the goal report (goal_report_*.pdf and .json) in the output folder.
+
+- One approval covers the data roles, the listed models, a few extra ones if the plan says so, one use of the test set, and the goal report. Excluding spectra, saving, model reports and predictions still ask each time.
+- One test set is locked before the first model is built, on the raw spectra, and is the same for all models. Preprocessing is fitted on the calibration samples only. The language model sees no test result until it has chosen a model on cross-validation, and it cannot build another after that. The test set still comes from the same samples you measured: confirm the model on new ones.
+- New batches: when a column names the batch, day, instrument or condition of the samples, each batch is left out in turn after the choice of the model (in 10 groups when there are more than 10). The recipe and the number of components are fitted again without it, and its error is reported. This is often larger than RMSEP on the test set, whose samples come from batches the model has seen, and it is the better guide to daily use.
+- SpectraFind warns when all samples come from one batch or condition, and when a column seems to name batches but the plan does not use it. It recognises such columns by their names (Batch, Lot, Date, Instrument, Humidity and similar).
+- SpectraFind decides whether the target was met, not the language model. A target counts only if you typed the number.
+- Fixed rules check the result: replicates kept together, size of the test set, number of components for the number of samples (ASTM E1655), test against cross-validation error, new batches, bias and excluded spectra.
+- Figures and studies in the final answer that are not in SpectraFind's results are sent back once, and marked if they remain. This catches most invented figures, not every wrong sentence: read the report's tables.
+- Goal mode builds PLS models for one reference value at a time.
+
+> **Important:** A goal report is a record of model development, not a method validation. For ICH Q2(R2), lock a protocol on the Validate page.
 
 ### Research mode (LLM few-shot)
 
@@ -477,13 +501,13 @@ No software is compliant by itself, and SpectraFind is not declared compliant. I
 ### AI assistant
 
 **Which AI providers can I use, and what does it cost?**  
-Paid plans include METASPEQ AI, with at least 10 million tokens a month and nothing to set up. For the most accurate answers, METASPEQ AI Premium offers models such as GPT-5 from prepaid credits, charged at the model provider's own price: roughly INR 25–45 for a full analysis on GPT-5.5, against about INR 2,000 a month for a desktop AI subscription. Everyone can use offline Qwen through Ollama, free and on your own computer.
+Paid plans include METASPEQ AI, with at least 10 million tokens a month and nothing to set up. For the most accurate answers, METASPEQ AI Premium offers models such as GPT-5 from prepaid credits, charged at the model provider's own price: roughly INR 25–45 for a full analysis on GPT-5.5, or about INR 8–12 in METASPEQ AI Combo, which uses Premium only for the steps that need judgement. A desktop AI subscription costs about INR 2,000 a month. Paid plans also include Premium credit (Monthly 20 %, Quarterly 30 %, Yearly 50 % of the price). Everyone can use offline Qwen through Ollama, free and on your own computer.
 
 **Where do the assistant's preprocessing suggestions come from?**  
 From SpectraFind's literature knowledge base: each record is a published study with its material, preprocessing and feature method, and its citation. You can add your own records in Documents/SpectraFind/knowledge.json. Records without a source are refused.
 
 **Can the assistant change my data without asking?**  
-No. Every step that changes data, saves a file or predicts waits for your approval, and is recorded in the audit trail.
+No. Every step that changes data, saves a file or predicts waits for your approval, and is recorded in the audit trail. In goal mode one approval covers the plan you were shown, including the data roles and the goal report; excluding spectra, saving, model reports and predictions still ask each time.
 
 ### Licence
 
