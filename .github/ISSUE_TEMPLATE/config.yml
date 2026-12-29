@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: User manual
+    url: https://github.com/Ayudyog-10/spectrafind/blob/main/docs/USER_MANUAL.md
+    about: Many questions are answered here, and in the application under Help & manual (F1).
+  - name: Security problem
+    url: https://github.com/Ayudyog-10/spectrafind/blob/main/SECURITY.md
+    about: Please report it privately. Do not open a public issue.

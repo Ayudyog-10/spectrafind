@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in SpectraFind does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Do not post licence details, e-mail addresses, customer data or confidential spectra.
+        For private help, use **Help → Contact support** in SpectraFind or write to info@metaspeq.com.
+  - type: input
+    id: version
+    attributes:
+      label: SpectraFind version
+      placeholder: "3.21"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page or function
+      placeholder: Load Data, Model, Validate, Assistant ...
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Load a CSV file with ...
+        2. Choose ...
+        3. Press ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include the full error message. Remove anything private from screenshots.
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: File format of your data, if it matters
+      placeholder: CSV, JCAMP-DX, SPC, OPUS ...
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: This report contains no confidential or personal data.
+          required: true

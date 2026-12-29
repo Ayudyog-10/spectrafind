@@ -1,0 +1,31 @@
+name: Suggestion
+description: An idea for SpectraFind or its manual.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Ayudyog Private Limited may use suggestions without restriction or payment (LICENSE, section 3).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do, and what is in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: This suggestion contains no confidential or personal data.
+          required: true
