@@ -20,7 +20,7 @@ problem, and let you know when a fix is released. Please keep the details privat
 
 - the SpectraFind application and its installers from this repository's releases;
 - licensing: registration, licence checks and the licence server;
-- the AI assistant, its approvals and audit trail, and the MCP connection for AI apps.
+- the AI assistant, its approvals and its audit trail.
 
 ## Rules for testing
 

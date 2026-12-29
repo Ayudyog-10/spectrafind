@@ -18,10 +18,12 @@ coming.
 
 ## New in 3.22
 
+- **Folders that load.** A file that cannot be read no longer stops the whole folder; SpectraFind names what it skipped.
+- **ICH Q2(R2) readiness in model reports.** Each PLS report shows what its results support and what a validation must still add.
+- **One assistant, nothing to choose.** METASPEQ AI (Qwen) for everyone, or Qwen on your own computer with one checkbox.
 - **Goal mode.** Say what you want to reach, such as "a moisture model with RMSEP below 0.3", and approve one plan. The assistant builds
   and compares PLS models on its own and reports whether the goal was met.
 - **A test on new batches.** Each batch is left out in turn, so you see how the model does on one it has not seen.
-- **METASPEQ AI Combo.** Routine steps use the included AI, and a Premium model is asked only where judgement pays.
 
 ## What it does
 
@@ -40,13 +42,12 @@ coming.
 ## The AI assistant (optional)
 
 Describe the analysis in plain words. The language model only plans the steps: every figure is calculated by SpectraFind, and your
-spectra are not sent to it (the optional research mode sends derived feature values, after your approval).
+spectra are not sent to it.
 
 - **You stay in control.** Steps that change data or write files wait for a named person's approval. In goal mode, one approval covers the
   plan you were shown; excluding spectra, saving and predicting still ask each time.
-- **METASPEQ AI** is included in paid plans, through providers that keep no data. **Premium** adds GPT-5-class models from prepaid credits.
-- **Offline Qwen** runs on your own computer, free for everyone. Goal mode needs METASPEQ AI or Premium.
-- **Other AI apps**, such as Claude Desktop, Cursor and VS Code, can work with SpectraFind on paid plans ([set-up](docs/MCP.md)).
+- **METASPEQ AI** (Qwen) is included in paid plans and the free trial, through providers that keep no data. There is no model to choose.
+- **Offline Qwen** runs on your own computer, free for everyone. Goal mode needs METASPEQ AI.
 
 ## Get started
 

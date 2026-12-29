@@ -1,4 +1,4 @@
-# SpectraFind™ 3.22 user manual
+# SpectraFind™ 3.22.1 user manual
 
 SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India. The same manual is built into the application (Help).
 
@@ -222,6 +222,8 @@ Validate a saved model against acceptance criteria that are written and locked b
 - Quantitation limit (needs blank measurements) and robustness.
 - Identification models: sensitivity and specificity.
 
+The PDF report of a model ends with ICH Q2(R2) readiness: for each characteristic, what the model's own results support and what is still missing. It is not a validation; the report from this page is.
+
 > **Important:** A protocol locked for one model file cannot be used for another: SpectraFind checks the fingerprint.
 
 ### 6  Predict
@@ -291,7 +293,7 @@ t-tests, variance tests (F, Levene, Bartlett), normality tests and contingency a
 
 The assistant plans and runs an analysis for you with SpectraFind's own validated functions. You stay in control: every step that changes anything waits for your approval.
 
-1. Choose a language model. METASPEQ AI is included in paid plans, with at least 10 million tokens a month, and needs no key. Offline Qwen runs on your own computer through Ollama, free for everyone: press Offline Qwen setup to check Ollama and download the model. SpectraFind suggests the largest Qwen that runs well on this computer: 8B with 16 GB of memory (or a GPU with 8 GB), 4B with 8 GB, otherwise 1.7B. For the most accurate answers, press Premium… to use METASPEQ AI Premium (models such as GPT-5) from prepaid credits.
+1. There is no model to choose: the assistant uses METASPEQ AI (Qwen), included in every licence. Paid plans get at least 10 million tokens a month, and longer plans more; the free trial and academic licences get a limited allowance. To keep everything on your own computer, tick Work offline. If Qwen is not on this computer yet, the setup opens: it checks Ollama, suggests the largest Qwen that runs well here (8B with 16 GB of memory or a GPU with 8 GB, 4B with 8 GB, otherwise 1.7B) and downloads it.
 2. Drop files, folders or ZIPs on the drop zone, or use Files / ZIP, Folder, or a Google Drive file link.
 3. Type the goal, for example: build a moisture model and predict the new batch. Or press Run full analysis.
 4. For each step that changes something, read the approval card, enter your name and Approve or Reject.
@@ -300,17 +302,14 @@ The assistant plans and runs an analysis for you with SpectraFind's own validate
 - Tell it the material (for example corn protein). It looks up the preprocessing that published studies of that material used, in SpectraFind's literature knowledge base, names the studies, and builds that recipe next to the usual ones. Cross-validation decides; the literature is a starting point.
 - METASPEQ AI: requests go through the METASPEQ licence server to OpenRouter, only to providers that keep no data and do not train on it. Each plan includes a monthly allowance of tokens; the assistant shows how much is used. Your conversation is not stored by METASPEQ, only the number of tokens used.
 - Offline Qwen (Ollama): nothing leaves your computer. Qwen3 8B needs about 5 GB of disk and works best with 16 GB of memory; Qwen3 4B suits 8 GB. It is slower and makes more mistakes in long analyses.
-- METASPEQ AI Premium: buy a credit pack in rupees (UPI or card, GST invoice) and choose a model. Each answer is charged at the model provider's own price and the assistant shows what it cost and the credits left. Premium does not use your plan's monthly allowance. Premium… shows about what a full analysis costs on each model (roughly INR 25–45 on GPT-5.5).
-- Premium credit with your plan: a paid plan adds Premium credit worth part of its price (Monthly 20 %, Quarterly 30 %, Yearly 50 %). It is used before credit you bought and lasts until the end of that licence period; bought credit does not expire.
-- METASPEQ AI Combo: routine steps (looking at the data, setting roles, building and comparing models) run on METASPEQ AI, or on offline Qwen if you tick that option, and your Premium model is asked only where judgement pays: choosing pipelines after the literature lookup, recovering after two failed steps, questions that ask why or which is best, and the final interpretation. A full analysis uses about 70 % less Premium credit than running it all on the Premium model. The chat says when the Premium model steps in, and the audit trail records which model answered each step. Choose it in Premium… (Use in Combo).
 - Fewer tokens: SpectraFind sends the language model compact summaries (tables keyed once, no long arrays, never spectra), and in a long conversation it replaces the raw results of earlier requests by a short note. What the assistant said stays, and it can look the figures up again. This cut a measured session by about 40 %.
-- Cheaper than a desktop AI subscription: those cost about INR 2,000 a month whether you use them or not, and still need a SpectraFind plan. With SpectraFind, everyday work uses the METASPEQ AI included in your plan at no extra cost, and you pay for Premium only on the analyses that need it.
+- No extra AI subscription: a desktop AI subscription costs about INR 2,000 a month whether you use it or not, and you would still need a SpectraFind plan. METASPEQ AI is included in your plan at no extra cost.
 - Every message, tool call and approval is written to a hash-chained audit trail (audit.jsonl) in the output folder.
 - Free for everyone: offline Qwen (Ollama).
 
 ### Goal mode
 
-In goal mode you say what you want to reach and approve one plan. The assistant then builds and compares the models on its own and reports whether the goal was met. It runs on METASPEQ AI, METASPEQ AI Premium and Combo (with METASPEQ AI for the routine steps), not on offline Qwen, which still makes too many mistakes in long analyses.
+In goal mode you say what you want to reach and approve one plan. The assistant then builds and compares the models on its own and reports whether the goal was met. It runs on METASPEQ AI, not on offline Qwen, which still makes too many mistakes in long analyses.
 
 1. Untick Start the analysis when data is added, then add your spectra and reference values. (An earlier analysis of the same data shows its test results, and goal mode will warn you about that.)
 2. Press Goal mode…, type the goal, for example: build a moisture model for wheat flour with RMSEP below 0.3, and save it. Choose the most tokens it may use.
@@ -329,41 +328,13 @@ In goal mode you say what you want to reach and approve one plan. The assistant 
 
 > **Important:** A goal report is a record of model development, not a method validation. For ICH Q2(R2), lock a protocol on the Validate page.
 
-### Research mode (LLM few-shot)
-
-Research mode adds the LUMIR method (Xie et al., Analytica Chimica Acta 1382 (2026) 344857): the language model itself predicts classes, values or anomalies from a few labelled examples in the prompt. SpectraFind then compares its answers with SVM, KNN, random forest, PLS or one-class models trained on exactly the same examples. Use it for low-data feasibility studies and method research.
-
-1. On the Assistant page tick Research mode. It is off every time SpectraFind starts.
-2. Ask for a comparison, for example: compare an LLM few-shot classification of Grade with classical models.
-3. Read the approval card: it says what will be sent. Approve to run.
-4. Open research_fewshot_*.xlsx (comparison) and .json (prompts, replies, settings) in the output folder.
-
-- Sent to the provider: PCA or PLS scores (a few numbers per spectrum, fitted on the training samples), the labels of the examples and the target column's name. Never spectra, sample names or file names. With Ollama nothing leaves the computer. METASPEQ AI counts research runs against the monthly allowance.
-- Lower temperature for regression (0.1), around 0.3 for classification. Results vary between runs; the report gives mean and spread over the repeats, and counts answers the model failed to give.
-
-> **Important:** Research mode results are not a calibration. They cannot be saved as a model, used to predict or validated under ICH Q2(R2), and are not for release decisions.
-
-### Connect AI apps (MCP)
-
-SpectraFind includes an optional Model Context Protocol server, so AI apps such as Claude Desktop, Cursor, VS Code (Copilot agent mode), Windsurf, LM Studio and Cline can drive it directly on your computer. It is included in paid plans, not in the trial.
-
-1. Help → Help options → Connect an AI app…, choose the app and press Copy setup.
-2. Paste the text where the message says (each app has an MCP settings file), merging it with any servers already listed, and save.
-3. Restart the app if it asks. SpectraFind's tools appear in its tools list.
-
-- It needs a valid paid licence on the computer.
-- ChatGPT desktop connects only to MCP servers on the internet, so it cannot use this connection, which stays on your computer.
-- The AI app can only read data from Documents, Desktop and Downloads unless you allow other folders with --allow.
-- Most apps ask you before each tool call; every call is written to the audit trail with the app's name.
-- Method validation is not available over MCP: a person locks protocols in the app.
-
 ## Compliance
 
 ### Data integrity and audit trail
 
 - Model files carry their preprocessing recipe, so a prediction is reproducible years later.
 - Validation protocols are locked with a SHA-256 fingerprint before results exist; reports show the fingerprint, the model file's fingerprint, who prepared and who ran the validation, and when.
-- Assistant and MCP actions go to a hash-chained audit trail. Each record includes the previous record's hash, so any edit, deletion or reordering is detected.
+- Assistant actions go to a hash-chained audit trail. Each record includes the previous record's hash, so any edit, deletion or reordering is detected.
 - Reports carry a document ID, page numbers and signature blocks for review and approval.
 
 SpectraFind supports, but does not by itself make you compliant with, 21 CFR Part 11 and EU GMP Annex 11. Qualify the installation, control access to the computer, and keep your SOPs for review and approval.
@@ -378,7 +349,7 @@ Edition 1, 27 December 2026. METASPEQ declares the technical controls below. Com
 | 11.10(b)  Accurate, complete copies for inspection | PDF reports with document ID, page numbers and the SHA-256 of the protocol, model file and data; Excel outputs; model files with a readable manifest; the audit trail as a readable file. | Archive the records an inspector may ask for, with the files they refer to. |
 | 11.10(c)  Protection of records through the retention period | Model files are checked against their SHA-256 on opening and refused if changed; locked protocols carry a fingerprint that shows any later change; the assistant's audit trail is hash-chained, so edits, deletions and reordering are detected. Files live on your disk: SpectraFind cannot stop a person deleting them. | Keep records on controlled, backed-up storage with file-system permissions; define retention. |
 | 11.10(d)  Limiting access to authorised individuals | Not provided in the program: SpectraFind has no user accounts. The licence binds it to one computer. | Control access through Windows accounts and the computer's location; one named user per account. |
-| 11.10(e)  Secure, computer-generated, time-stamped audit trail | Partly: every assistant and Claude Desktop (MCP) request, tool call and approval is recorded with time, the name typed by the approver and their comment, in a hash-chained file. Actions done by hand in the tabs (loading, editing data, preprocessing, building and saving models) are not audit-trailed. | Record manual processing steps in controlled records (laboratory notebook or batch record), or perform them through the assistant. |
+| 11.10(e)  Secure, computer-generated, time-stamped audit trail | Partly: every assistant request, tool call and approval is recorded with time, the name typed by the approver and their comment, in a hash-chained file. Actions done by hand in the tabs (loading, editing data, preprocessing, building and saving models) are not audit-trailed. | Record manual processing steps in controlled records (laboratory notebook or batch record), or perform them through the assistant. |
 | 11.10(f)  Operational checks enforcing the sequence of steps | Validation results can only be calculated against a locked protocol; a model replays its own recorded preprocessing; predictions refuse spectra that do not cover the model's wavelength range and flag spectra outside the model (T² and Q). | Confirm these checks match your procedures. |
 | 11.10(g)  Authority checks | Not provided: anyone who can use the program can use every function. The assistant asks for approval before each step that changes data or writes a file, but the approver is not authenticated. | Restrict who may use the computer, and who may approve, by procedure. |
 | 11.10(h)  Device checks on the source of data | Reads instrument file formats directly and checks that each spectrum's wavelength axis matches the model. Spectra are not signed by the instrument (METASPEQ Studio's edge agent does this). | Take spectra from qualified instruments by a defined route; keep the original instrument files. |
@@ -459,7 +430,7 @@ No. Any spectral or multivariate data works: NIR, MIR/FTIR, Raman, UV-Vis, fluor
 ### Data
 
 **Do my spectra leave my computer?**  
-No. Licensing sends only your registration details and computer identifiers. The AI assistant sends summaries, never the spectra. Research mode, only if you switch it on and approve a run, also sends a few derived feature values (PCA/PLS scores) per spectrum.
+No. Licensing sends only your registration details and computer identifiers. The AI assistant sends summaries, never the spectra.
 
 **How do I remove an outlier or a bad wavelength region without deleting it?**  
 Use the Data editor tab on the Load data page. Select the rows or columns and choose Exclude samples or Exclude variables. They stay in the table, greyed out, and models leave them out. Include, or Undo, brings them back.
@@ -500,8 +471,8 @@ No software is compliant by itself, and SpectraFind is not declared compliant. I
 
 ### AI assistant
 
-**Which AI providers can I use, and what does it cost?**  
-Paid plans include METASPEQ AI, with at least 10 million tokens a month and nothing to set up. For the most accurate answers, METASPEQ AI Premium offers models such as GPT-5 from prepaid credits, charged at the model provider's own price: roughly INR 25–45 for a full analysis on GPT-5.5, or about INR 8–12 in METASPEQ AI Combo, which uses Premium only for the steps that need judgement. A desktop AI subscription costs about INR 2,000 a month. Paid plans also include Premium credit (Monthly 20 %, Quarterly 30 %, Yearly 50 % of the price). Everyone can use offline Qwen through Ollama, free and on your own computer.
+**Which AI model does the assistant use, and what does it cost?**  
+METASPEQ AI (Qwen), for everyone, with nothing to choose or set up. Paid plans include at least 10 million tokens a month at no extra cost, and longer plans more; the free trial and academic licences have a limited allowance. Everyone can also work offline with Qwen through Ollama, free and on their own computer.
 
 **Where do the assistant's preprocessing suggestions come from?**  
 From SpectraFind's literature knowledge base: each record is a published study with its material, preprocessing and feature method, and its citation. You can add your own records in Documents/SpectraFind/knowledge.json. Records without a source are refused.
