@@ -18,6 +18,7 @@ coming.
 
 ## New in 3.22
 
+- **Stronger record checks.** Model files, calibration transfers and locked protocols are refused if their settings, name or time were changed (3.22.3).
 - **Corrected statistics.** The F-test, the normality test and the Q² / R²pred scores gave misleading results before 3.22.2; they are fixed.
 - **Folders that load.** A file that cannot be read no longer stops the whole folder; SpectraFind names what it skipped.
 - **ICH Q2(R2) readiness in model reports.** Each PLS report shows what its results support and what a validation must still add.
@@ -38,7 +39,7 @@ coming.
 | **Shows uncertainty** | 90 % prediction intervals for PLS, and a warning for spectra unlike the calibration |
 | **Moves models between instruments** | Direct and piecewise direct standardisation, slope and bias correction |
 | **Validates methods** | ICH Q2(R2) protocols locked before results are seen, with PDF reports and signature blocks |
-| **Keeps records** | Tamper-evident audit trail, and a declaration of the 21 CFR Part 11 controls it provides ([details](docs/PART11.md)) |
+| **Keeps records** | Hash-chained audit trail of the assistant's work, and a declaration of the 21 CFR Part 11 controls it provides ([details](docs/PART11.md)) |
 
 ## The AI assistant (optional)
 

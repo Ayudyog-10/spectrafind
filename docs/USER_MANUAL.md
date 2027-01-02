@@ -1,4 +1,4 @@
-# SpectraFind™ 3.22.2 user manual
+# SpectraFind™ 3.22.3 user manual
 
 SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India. The same manual is built into the application (Help).
 
@@ -63,7 +63,7 @@ What SpectraFind sends for licensing, and nothing else: your name, organisation 
 
 1. Load data → Quick import → Files / ZIP…, and choose your spectra (any instrument format) together with a table of reference values, or one table with both. SpectraFind fills in the reference, spectrum and sample-ID columns.
 2. Check the spectra plot. Set the Sample ID column if replicate scans share an ID: replicates are then kept together in test sets and cross-validation.
-3. Preprocess: add steps, for example SNV and a Savitzky-Golay first derivative, and compare Before / After.
+3. Preprocess: add steps, for example SNV and a Savitzky-Golay first derivative. The plot shows the result; the raw spectra stay on the Load data plot, so you can compare the two.
 4. Explore: look at the PCA scores for outliers and groups.
 5. Build model → PLS → Build PLS. Read RMSEC, RMSECV, RMSEP and R², and the predicted-vs-reference plot.
 6. Save PLS model. That writes a .sfmodel file holding the model and the full preprocessing recipe.
@@ -206,7 +206,7 @@ Validate a saved model against acceptance criteria that are written and locked b
 | Reference | Reference (lab) value, for quantitative models |
 | Type | sample, blank, placebo, interferent, positive or negative |
 | Day, Analyst, Instrument | Conditions for intermediate precision |
-| Robustness | Name of a deliberately varied condition; the nominal rows are left empty |
+| Robustness | Name of a deliberately varied condition; for the normal method leave it empty or write nominal |
 | ExpectedClass | Expected class, for identification models |
 | Spectral columns | Last; the same number and order as the model's wavelengths |
 
@@ -286,6 +286,8 @@ t-tests, variance tests (F, Levene, Bartlett), normality tests and contingency a
 
 - F-test: compares the spread (variance) of the two columns, two-sided. It assumes normally distributed values.
 - Kolmogorov-Smirnov test: checks whether the first column follows a normal distribution. Mean and SD are estimated from the data, and the p-value allows for that (Lilliefors).
+- Mardia's test: checks whether all numeric columns together follow a multivariate normal distribution (skewness and kurtosis). Remove numeric columns that are only labels, such as sample numbers. It needs at least 20 complete rows; with fewer than 100 the P-values are approximate.
+- Contingency analysis: checks whether two category columns, such as supplier and pass / fail, are related. Use one row per sample, with the categories in the first two columns. For 2 × 2 tables Fisher's exact test is shown too.
 
 ## Automation
 
@@ -334,22 +336,22 @@ In goal mode you say what you want to reach and approve one plan. The assistant 
 
 - Model files carry their preprocessing recipe, so a prediction is reproducible years later.
 - Validation protocols are locked with a SHA-256 fingerprint before results exist; reports show the fingerprint, the model file's fingerprint, who prepared and who ran the validation, and when.
-- Assistant actions go to a hash-chained audit trail. Each record includes the previous record's hash, so any edit, deletion or reordering is detected.
+- Assistant actions go to a hash-chained audit trail. Each record includes the previous record's hash, so an edited record, a record removed from the chain or a changed order is detected. Records cut off at the end, or a whole file rewritten with new hashes, are not: keep the file where users cannot change it.
 - Reports carry a document ID, page numbers and signature blocks for review and approval.
 
 SpectraFind supports, but does not by itself make you compliant with, 21 CFR Part 11 and EU GMP Annex 11. Qualify the installation, control access to the computer, and keep your SOPs for review and approval.
 
 ### 21 CFR Part 11 controls declaration
 
-Edition 1, 27 December 2026. METASPEQ declares the technical controls below. Compliance with 21 CFR Part 11 is a property of a validated system used under procedures, not of software alone: SpectraFind is not declared 21 CFR Part 11 compliant. SpectraFind is a single-user desktop program without user accounts or electronic signatures, so in a regulated laboratory it is used as a hybrid system: electronic records (model files, protocols, reports, audit trail) with handwritten signatures on the printed reports, under your procedures.
+Edition 2, 2 January 2027. METASPEQ declares the technical controls below. Compliance with 21 CFR Part 11 is a property of a validated system used under procedures, not of software alone: SpectraFind is not declared 21 CFR Part 11 compliant. SpectraFind is a single-user desktop program without user accounts or electronic signatures, so in a regulated laboratory it is used as a hybrid system: electronic records (model files, protocols, reports, audit trail) with handwritten signatures on the printed reports, under your procedures.
 
 | Clause | What SpectraFind does | What your organisation does |
 |---|---|---|
 | 11.10(a)  Validation of the system | Automated tests run on every release. The Validate tab supports method validation to ICH Q2(R2); that validates your method, not the software installation. | Validate the installation for its intended use (IQ/OQ, or a risk-based approach), and again after updates. |
-| 11.10(b)  Accurate, complete copies for inspection | PDF reports with document ID, page numbers and the SHA-256 of the protocol, model file and data; Excel outputs; model files with a readable manifest; the audit trail as a readable file. | Archive the records an inspector may ask for, with the files they refer to. |
-| 11.10(c)  Protection of records through the retention period | Model files are checked against their SHA-256 on opening and refused if changed; locked protocols carry a fingerprint that shows any later change; the assistant's audit trail is hash-chained, so edits, deletions and reordering are detected. Files live on your disk: SpectraFind cannot stop a person deleting them. | Keep records on controlled, backed-up storage with file-system permissions; define retention. |
+| 11.10(b)  Accurate, complete copies for inspection | PDF reports with document ID and page numbers; the validation report also gives the SHA-256 of the protocol, model file and data, and a prediction report that of the model file. Excel outputs; model files with a readable manifest; the audit trail as a readable file. | Archive the records an inspector may ask for, with the files they refer to. |
+| 11.10(c)  Protection of records through the retention period | Model files and calibration transfers are checked against their SHA-256 on opening and refused if changed; locked protocols carry fingerprints that show a later change, including to the name and time of locking (files made before version 3.22.3: without the check of a model's or transfer's settings and of a protocol's name and time). The assistant's audit trail is hash-chained, so an edited record, a record removed from the chain or a changed order is detected. These checks use no secret key: they show accidental and simple changes, not a deliberate rewrite of a whole file with new checksums, nor audit trail records cut off at the end. Files live on your disk: SpectraFind cannot stop a person deleting or replacing them. | Keep records on controlled, backed-up storage where users cannot overwrite or delete them; define retention. |
 | 11.10(d)  Limiting access to authorised individuals | Not provided in the program: SpectraFind has no user accounts. The licence binds it to one computer. | Control access through Windows accounts and the computer's location; one named user per account. |
-| 11.10(e)  Secure, computer-generated, time-stamped audit trail | Partly: every assistant request, tool call and approval is recorded with time, the name typed by the approver and their comment, in a hash-chained file. Actions done by hand in the tabs (loading, editing data, preprocessing, building and saving models) are not audit-trailed. | Record manual processing steps in controlled records (laboratory notebook or batch record), or perform them through the assistant. |
+| 11.10(e)  Secure, computer-generated, time-stamped audit trail | Partly: every assistant request, tool call and approval is recorded with time, the name typed by the approver and their comment, in a hash-chained file. Actions done by hand in the tabs (loading, editing data, preprocessing, building and saving models) are not audit-trailed. Times come from the computer's clock. | Synchronise the clock and keep users from changing it. Record manual processing steps in controlled records (laboratory notebook or batch record), or perform them through the assistant. |
 | 11.10(f)  Operational checks enforcing the sequence of steps | Validation results can only be calculated against a locked protocol; a model replays its own recorded preprocessing; predictions refuse spectra that do not cover the model's wavelength range and flag spectra outside the model (T² and Q). | Confirm these checks match your procedures. |
 | 11.10(g)  Authority checks | Not provided: anyone who can use the program can use every function. The assistant asks for approval before each step that changes data or writes a file, but the approver is not authenticated. | Restrict who may use the computer, and who may approve, by procedure. |
 | 11.10(h)  Device checks on the source of data | Reads instrument file formats directly and checks that each spectrum's wavelength axis matches the model. Spectra are not signed by the instrument (METASPEQ Studio's edge agent does this). | Take spectra from qualified instruments by a defined route; keep the original instrument files. |
@@ -358,7 +360,7 @@ Edition 1, 27 December 2026. METASPEQ declares the technical controls below. Com
 | 11.10(k)  Control of system documentation | Help and release notes are versioned with each release. | Control the copies held under your quality system. |
 | 11.30  Open systems | SpectraFind works offline. Network use: licence checks; the optional AI assistant (METASPEQ AI through the METASPEQ gateway with zero-retention routing, or offline Qwen that never leaves the computer). The assistant receives summaries, not spectra. | Decide whether the online assistant may be used with your data; offline Qwen keeps data on the computer. |
 | 11.50  Signature manifestation (name, date and time, meaning) | Not provided electronically. Reports carry signature blocks for review and approval to be signed by hand. | Sign printed reports by hand, with date and meaning, per procedure. |
-| 11.70  Signature/record linking | Not provided electronically. Each report carries a document ID and the fingerprints of protocol, model and data, so a signed paper copy can be tied to the exact electronic records. | Keep the signed paper copy with the document ID and fingerprints, and archive the electronic files they name. |
+| 11.70  Signature/record linking | Not provided electronically. Each validation report carries a document ID and the fingerprints of protocol, model and data, so a signed paper copy can be tied to the exact electronic records. | Keep the signed paper copy with the document ID and fingerprints, and archive the electronic files they name. |
 | 11.100  Uniqueness of electronic signatures | Not applicable (no electronic signatures). | Not applicable while signatures are handwritten. |
 | 11.200  Electronic signature components and controls | Not applicable (no electronic signatures). | Not applicable while signatures are handwritten. |
 | 11.300  Controls for identification codes and passwords | Not provided: SpectraFind has no passwords of its own. | Windows password and lockout policy for the computer. |
