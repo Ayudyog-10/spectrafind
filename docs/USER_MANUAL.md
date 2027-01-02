@@ -1,4 +1,4 @@
-# SpectraFind™ 3.22.1 user manual
+# SpectraFind™ 3.22.2 user manual
 
 SpectraFind™ is a trademark of Ayudyog Private Limited, Kolkata, India. The same manual is built into the application (Help).
 
@@ -35,7 +35,7 @@ SpectraFind takes you from raw spectra to a validated calibration model and rout
 **First start**
 
 1. Read and accept the end user licence agreement.
-2. Enter your name, organisation and e-mail address (Gmail, or your university or institute address for academic use), then the 6-digit code sent to that address.
+2. Enter your name, organisation and e-mail address (work, university or personal), then the 6-digit code sent to that address.
 3. Your 30-day trial starts at once. The sidebar shows the days left.
 
 After registration SpectraFind works offline. It checks in with the licence server now and then when the computer is online.
@@ -49,16 +49,11 @@ After registration SpectraFind works offline. It checks in with the licence serv
 
 **Academic licence**
 
-Students and staff who register with a university or research-institute address (for example .ac.in, .edu, .res.in) can use SpectraFind free for teaching and non-commercial research, one project at a time.
+Students and staff can register for the free 30-day trial with a university or research-institute address (for example .ac.in, .edu, .res.in). To continue afterwards, choose the yearly Lite plan for non-commercial work: see metaspeq.com/spectrafind, or write to contact@metaspeq.com.
 
-1. Register with your institutional e-mail address. Your 30-day trial starts as usual.
-2. Click “Free academic licence: apply” on the licence card in the sidebar (it appears in the last 30 days of a licence, so straight away during the trial), or choose “Apply for a free academic licence” when a licence has ended.
-3. Enter your institution, supervisor or head of group, the project title, and 1, 3 or 6 months. The licence is extended at once.
-4. For the next project, apply again in the last 30 days of the current one.
+Free academic project licences are no longer offered. A licence that was already granted runs until its end date.
 
-If you prefer not to apply per project, an academic yearly plan can be bought online from the licence window when it is offered.
-
-> **Important:** Academic licences may not be used for commercial work, such as contract research, consultancy, or testing for a company. Reports carry “Academic licence – not for commercial use” on every page, and model files record the licence type. For commercial work, buy a standard plan.
+> **Important:** Academic licences may not be used for commercial work, such as contract research, consultancy, or testing for a company. Reports carry “Academic licence – not for commercial use” on every page, and model files record the licence type. For commercial work, buy a commercial plan.
 
 > **Important:** Do not set the computer clock back. SpectraFind detects it and stops until the clock is right.
 
@@ -167,6 +162,8 @@ Look at the data before modelling: principal component analysis (PCA) scores sho
 ### 4  Build model
 
 Choose a method tab (PLS, ANN, KNN, SVM, XGBoost, random forest, decision tree or linear regression), set its options, and build.
+
+Models are built on the spectra as they stand after the Load data and Preprocess pages. The box Spectra used for training shows what was done to them. Change it on those pages, then build again.
 
 **How the data is split**
 
@@ -277,7 +274,7 @@ K-means and hierarchical clustering group spectra without reference values. Use 
 
 ### Model scores
 
-Q², R²pred and leave-one-out cross-validation plots for the current model.
+A quick PLS check of the loaded spectra with the number of components you enter. Q² comes from leave-one-sample-out cross-validation on 80 % of the samples, and R²pred from the other 20 %. Scans with the same sample ID stay together in both. Without a sample-ID column, rows with the same reference value are kept together.
 
 ### Correlation plot
 
@@ -286,6 +283,9 @@ Absorbance at one wavelength against the reference values: a quick check that a 
 ### Statistical tests
 
 t-tests, variance tests (F, Levene, Bartlett), normality tests and contingency analysis on an Excel table, for example to compare two methods or two instruments.
+
+- F-test: compares the spread (variance) of the two columns, two-sided. It assumes normally distributed values.
+- Kolmogorov-Smirnov test: checks whether the first column follows a normal distribution. Mean and SD are estimated from the data, and the p-value allows for that (Lilliefors).
 
 ## Automation
 
@@ -301,7 +301,7 @@ The assistant plans and runs an analysis for you with SpectraFind's own validate
 - The language model never receives your spectra, only summaries such as statistics and model figures.
 - Tell it the material (for example corn protein). It looks up the preprocessing that published studies of that material used, in SpectraFind's literature knowledge base, names the studies, and builds that recipe next to the usual ones. Cross-validation decides; the literature is a starting point.
 - METASPEQ AI: requests go through the METASPEQ licence server to OpenRouter, only to providers that keep no data and do not train on it. Each plan includes a monthly allowance of tokens; the assistant shows how much is used. Your conversation is not stored by METASPEQ, only the number of tokens used.
-- Offline Qwen (Ollama): nothing leaves your computer. Qwen3 8B needs about 5 GB of disk and works best with 16 GB of memory; Qwen3 4B suits 8 GB. It is slower and makes more mistakes in long analyses.
+- Offline Qwen (Ollama): nothing leaves your computer. Qwen3 8B needs about 5 GB of disk and works best with 16 GB of memory; Qwen3 4B suits 8 GB. It is slower and makes more mistakes in long analyses. SpectraFind asks Ollama for enough memory to keep the whole conversation (about 1 to 2.5 GB more, up to 5 GB for very long ones), and says so if a conversation becomes too long.
 - Fewer tokens: SpectraFind sends the language model compact summaries (tables keyed once, no long arrays, never spectra), and in a long conversation it replaces the raw results of earlier requests by a short note. What the assistant said stays, and it can look the figures up again. This cut a measured session by about 40 %.
 - No extra AI subscription: a desktop AI subscription costs about INR 2,000 a month whether you use it or not, and you would still need a SpectraFind plan. METASPEQ AI is included in your plan at no extra cost.
 - Every message, tool call and approval is written to a hash-chained audit trail (audit.jsonl) in the output folder.
@@ -489,7 +489,7 @@ From the licence window inside SpectraFind (online payment by card, UPI or net b
 Yes. Contact support with your registered e-mail address; we release the old computer.
 
 **Is SpectraFind free for students and universities?**  
-Yes, for teaching and non-commercial research. Register with your university or institute e-mail address and apply for a free academic licence for each project (up to 6 months at a time) from the licence card in the sidebar. Reports are marked as academic, not for commercial use.
+The 30-day trial is free for everyone. After that, SpectraFind Lite is the yearly plan for students and other non-commercial work: see metaspeq.com/spectrafind. Free academic project licences are no longer offered; one that was already granted runs until its end date.
 
 **My university address is not accepted as academic. What can I do?**  
 Write to us from that address (Help → Contact support) with your institution's name. We can add your institution's domain on the licence server; no update to SpectraFind is needed.

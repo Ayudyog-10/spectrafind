@@ -18,6 +18,7 @@ coming.
 
 ## New in 3.22
 
+- **Corrected statistics.** The F-test, the normality test and the Q² / R²pred scores gave misleading results before 3.22.2; they are fixed.
 - **Folders that load.** A file that cannot be read no longer stops the whole folder; SpectraFind names what it skipped.
 - **ICH Q2(R2) readiness in model reports.** Each PLS report shows what its results support and what a validation must still add.
 - **One assistant, nothing to choose.** METASPEQ AI (Qwen) for everyone, or Qwen on your own computer with one checkbox.
@@ -52,7 +53,7 @@ spectra are not sent to it.
 ## Get started
 
 1. Download the installer from the [download page](https://ayudyog-10.github.io/spectrafind/).
-2. Start SpectraFind and register with a Gmail address, or your university or research-institute address, for a **30-day free trial**.
+2. Start SpectraFind and register with your work, university or personal e-mail address for a **30-day free trial**.
 3. Follow the first steps in the [user manual](docs/USER_MANUAL.md), which is also built into the app (F1).
 
 To continue after the trial, see [plans and prices](https://metaspeq.com/spectrafind).
